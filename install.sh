@@ -264,10 +264,15 @@ echo "== Terminal apps (cava, cmatrix, lavat, tty-clock, playerctl) =="
 for pkg in cava cmatrix playerctl; do
   pacman -Qi "$pkg" &>/dev/null || sudo pacman -S --needed --noconfirm "$pkg"
 done
-# KYU-SOBER: no cerrar Sober al salir de una experiencia (solo si ya existe su config).
+# KYU-SOBER: no cerrar al salir de una experiencia y usar OpenGL (solo si ya existe su config).
 SOBER_CFG="$HOME/.var/app/org.vinegarhq.Sober/config/sober/config.json"
 if [ -f "$SOBER_CFG" ]; then
   sed -i -E 's/("close_on_leave"[[:space:]]*:[[:space:]]*)true/\1false/' "$SOBER_CFG"
+  if grep -q '"use_opengl"' "$SOBER_CFG"; then
+    sed -i -E 's/("use_opengl"[[:space:]]*:[[:space:]]*)false/\1true/' "$SOBER_CFG"
+  else
+    sed -i '0,/^[[:space:]]*{[[:space:]]*$/s//{\n    "use_opengl": true,/' "$SOBER_CFG"
+  fi
 fi
 
 # KYU-CAVA-CONFIG: el template de noctalia exige que exista ~/.config/cava/config
