@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# porphyx-installer - TUI installer for Porphyx Linux.
+# One page per step, nothing assumed. archinstall only runs as the silent back end (--silent) on a disk prepared here.
+# Test without touching disks: PORPHYX_DRYRUN=1 porphyx-installer
+set -uo pipefail
+PX=/opt/porphyx
+[[ $EUID -eq 0 ]] || exec sudo -E "$0" "$@"
+HERE="$PX"
+unset PORPHYX_DESKTOP PORPHYX_APPS PORPHYX_DEFAULTS
+export NEWT_COLORS='
+  root=white,black window=white,black border=magenta,black title=magenta,black roottext=magenta,black shadow=black,black
+  button=black,magenta actbutton=white,magenta compactbutton=white,black checkbox=white,black actcheckbox=black,magenta
+  entry=white,black disentry=gray,black label=white,black listbox=white,black actlistbox=black,magenta
+  sellistbox=magenta,black actsellistbox=black,magenta textbox=white,black acttextbox=black,magenta helpline=white,black
+  emptyscale=black,black fullscale=magenta,magenta'
+setvtrgb /etc/porphyx-vtrgb 2>/dev/null || true
+BT="Porphyx Linux"
+wt()  { whiptail --backtitle "$BT" "$@" 3>&1 1>&2 2>&3; }
+msg() { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-12}" "${4:-70}"; }
+yn()  { whiptail --backtitle "$BT" --title "$1" --yesno "$2" "${3:-10}" "${4:-70}"; }
+die() { clear; echo "ERROR: $*" >&2; exit 1; }
+
+SYS_LANG=en_US; KEYMAP=la-latin1; TZONE=America/Mexico_City
+DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
+BOOT=""; PLY=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=off; SUDO=1; SHELL_CHOICE=zsh
+SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
+CFG=/tmp/porphyx-archinstall.json
+
+ask_pass() {
+  local a b
+  while :; do
+    a=$(wt --title "$1" --passwordbox "Password" 9 60) || return 1
+    if [ -z "$a" ]; then msg "$1" "The password cannot be empty." 8 50; continue; fi
+    b=$(wt --title "$1" --passwordbox "Repeat the password" 9 60) || return 1
+    if [ "$a" = "$b" ]; then break; fi
+    msg "$1" "The passwords do not match." 8 50
+  done
+  PASSHASH=$(printf '%s' "$a" | openssl passwd -6 -stdin)
+  [ -n "$PASSHASH" ] || die "could not hash the password (openssl)"
+  return 0
+}
+
+step_welcome() {
+  [ -d /sys/firmware/efi ] || { msg "UEFI required" "This system did not boot in UEFI mode. The Porphyx installer supports UEFI only." 10 62; die "UEFI boot required"; }
+  command -v nm-online >/dev/null 2>&1 && nm-online -q -t 15
+  if ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
+    msg "Network" "No internet connection. The installer downloads packages, so connect now (nmtui opens next)." 10 64
+    nmtui
+    ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { msg "Network" "Still offline; the installer needs internet." 8 56; die "no internet"; }
+  fi
+  echo "Preparing the live keyring..."
+  for _ in $(seq 1 120); do systemctl is-active --quiet pacman-init.service && break; sleep 1; done
+  pacman -Sy >/dev/null 2>&1 || true
+  msg "Porphyx Linux" "Welcome. Each step asks for what it needs and nothing is installed until the final summary.\n\nCancel or Esc goes back one step." 12 64
+  return 0
+}
+
+step_language() {
+  local out
+  out=$(wt --title "Language" --default-item "$SYS_LANG" --menu "System language (locale)" 16 66 4 \
+    en_US "English (United States)" es_MX "Español (México)" es_ES "Español (España)" other "Type another locale...") || return 1
+  if [ "$out" = other ]; then
+    out=$(wt --title "Language" --inputbox "Locale, for example fr_FR" 9 60 "$SYS_LANG") || return 1
+  fi
+  if [ -r /usr/share/i18n/SUPPORTED ] && ! grep -q "^${out}\.UTF-8 " /usr/share/i18n/SUPPORTED; then
+    msg "Language" "The locale ${out}.UTF-8 is not available." 8 56; return 1
+  fi
+  SYS_LANG="$out"; return 0
+}
+
+step_keyboard() {
+  local out k; local -a km=() items=()
+  out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "Console and login keyboard layout" 17 66 4 \
+    la-latin1 "Latin American" us "US English" es "Spanish (Spain)" other "Choose from the full list...") || return 1
+  if [ "$out" = other ]; then
+    mapfile -t km < <(localectl list-keymaps 2>/dev/null)
+    for k in "${km[@]}"; do items+=("$k" ""); done
+    out=$(wt --title "Keyboard" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || return 1
+  fi
+  loadkeys "$out" 2>/dev/null || true
+  KEYMAP="$out"; return 0
+}
+
+step_timezone() {
+  local out reg city k; local -a regs=() cities=() items=()
+  out=$(wt --title "Time zone" --menu "Time zone" 13 66 2 "$TZONE" "Keep $TZONE" other "Choose region and city...") || return 1
+  if [ "$out" = other ]; then
+    mapfile -t regs < <(timedatectl list-timezones 2>/dev/null | cut -d/ -f1 | sort -u)
+    for k in "${regs[@]}"; do items+=("$k" ""); done
+    reg=$(wt --title "Time zone" --menu "Region" 22 50 14 "${items[@]}") || return 1
+    items=()
+    mapfile -t cities < <(timedatectl list-timezones 2>/dev/null | grep "^$reg/" | sed 's|^[^/]*/||')
+    for k in "${cities[@]}"; do items+=("$k" ""); done
+    city=$(wt --title "Time zone" --menu "City in $reg" 22 56 14 "${items[@]}") || return 1
+    out="$reg/$city"
+  fi
+  TZONE="$out"; return 0
+}
+
+step_disk() {
+  local name size model out; local -a items=()
+  while read -r name size; do
+    if lsblk -nrpo MOUNTPOINTS "$name" 2>/dev/null | grep -q '/run/archiso'; then continue; fi
+    model=$(lsblk -dno MODEL "$name" 2>/dev/null | sed 's/[[:space:]]*$//')
+    items+=("$name" "$size ${model:-disk}")
+  done < <(lsblk -dnpo NAME,SIZE -e 7,11)
+  [ "${#items[@]}" -gt 0 ] || { msg "Disk" "No installable disks found." 8 50; die "no disks"; }
+  out=$(wt --title "Disk" --menu "Select the disk to ERASE and install on" 16 70 6 "${items[@]}") || return 1
+  DISK="$out"; DISK_SIZE=$(lsblk -dno SIZE "$DISK")
+  out=$(wt --title "Disk layout" --default-item "$LAYOUT" --menu "Layout for $DISK (UEFI/GPT, 1 GiB EFI partition mounted at /boot)" 14 80 2 \
+    btrfs "btrfs with subvolumes @ @home @log @pkg @.snapshots (recommended)" \
+    ext4 "ext4, a single root partition") || return 1
+  LAYOUT="$out"
+  out=$(wt --title "Swap" --default-item "$SWAP" --menu "Swap" 12 70 2 zram "Compressed RAM swap (zram, recommended)" none "No swap") || return 1
+  SWAP="$out"; return 0
+}
+
+step_boot() {
+  local out k v grub_v="" sysd_v=""; local -a bl=() ply=() items=()
+  while IFS='|' read -r k v; do
+    case "$k" in BL) bl+=("$v") ;; PLY) ply+=("$v") ;; esac
+  done < <(python3 - <<'PYBL' 2>/dev/null
+try:
+    from archinstall.lib.models.bootloader import Bootloader
+    for b in Bootloader:
+        print("BL|" + str(b.json()))
+except Exception:
+    pass
+try:
+    from archinstall.lib.models.bootloader import PlymouthTheme
+    for t in PlymouthTheme:
+        print("PLY|" + str(t.value))
+except Exception:
+    pass
+PYBL
+)
+  for k in "${bl[@]:-}"; do
+    case "${k,,}" in *grub*) grub_v="$k" ;; *systemd*) sysd_v="$k" ;; esac
+  done
+  [ -n "$sysd_v" ] || sysd_v="Systemd-boot"
+  [ -n "$grub_v" ] || grub_v="Grub"
+  out=$(wt --title "Boot loader" --default-item "${BOOT:-$sysd_v}" --menu "Boot loader" 12 70 2 \
+    "$sysd_v" "systemd-boot - simple and fast" "$grub_v" "GRUB - themes and more options") || return 1
+  BOOT="$out"
+  PLY=""
+  if [ "${#ply[@]}" -gt 0 ]; then
+    items=(none "No boot splash")
+    for k in "${ply[@]}"; do items+=("$k" "Plymouth theme: $k"); done
+    out=$(wt --title "Boot splash" --default-item "${PLY:-none}" --menu "Plymouth boot splash" 14 70 5 "${items[@]}") || return 1
+    if [ "$out" != none ]; then PLY="$out"; fi
+  fi
+  return 0
+}
+
+step_user() {
+  local out
+  while :; do
+    out=$(wt --title "Computer name" --inputbox "Hostname" 9 60 "$PX_HOSTNAME") || return 1
+    [[ "$out" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$ ]] && break
+    msg "Hostname" "Use letters, digits and hyphens only." 8 50
+  done
+  PX_HOSTNAME="$out"
+  while :; do
+    out=$(wt --title "User" --inputbox "Username (lowercase)" 9 60 "$PX_USERNAME") || return 1
+    [[ "$out" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && [ "$out" != root ] && break
+    msg "User" "Use lowercase letters, digits, - and _ (not root)." 8 56
+  done
+  PX_USERNAME="$out"
+  ask_pass "Password for $PX_USERNAME" || return 1
+  UHASH="$PASSHASH"
+  if yn "Administrator" "Give $PX_USERNAME administrator rights (sudo)?" 8 60; then SUDO=1; else SUDO=0; fi
+  out=$(wt --title "Root account" --default-item "$ROOT_MODE" --menu "Root account" 13 74 3 \
+    off "Disabled (use sudo from your user)" same "Same password as $PX_USERNAME" own "Set a separate root password") || return 1
+  ROOT_MODE="$out"
+  case "$ROOT_MODE" in
+    same) ROOTHASH="$UHASH" ;;
+    own) ask_pass "Root password" || return 1; ROOTHASH="$PASSHASH" ;;
+    *) ROOTHASH="" ;;
+  esac
+  if [ "$ROOT_MODE" = off ] && [ "$SUDO" = 0 ]; then
+    msg "Administrator" "With root disabled the user needs sudo. Enabling sudo for $PX_USERNAME." 9 62
+    SUDO=1
+  fi
+  out=$(wt --title "Shell" --default-item "$SHELL_CHOICE" --menu "Default shell for $PX_USERNAME" 11 60 2 zsh "zsh (Porphyx default)" bash "bash") || return 1
+  SHELL_CHOICE="$out"
+  return 0
+}
+
+step_desktops() {
+  unset PORPHYX_DESKTOP
+  . "$HERE/select-desktop.sh"
+  select_desktop >/dev/null
+  if [ "${#DE_LIST[@]}" -eq 0 ]; then msg "Desktop" "No desktop? Alrighty..." 7 40; fi
+  return 0
+}
+
+step_apps() {
+  unset PORPHYX_APPS
+  . "$HERE/select-apps.sh"
+  select_apps >/dev/null
+  return 0
+}
+
+step_summary() {
+  local boot="$BOOT" ply="${PLY:-none}" desk apps="${#SEL[@]}" root_txt sudo_txt
+  if [ "${#DE_LIST[@]}" -gt 0 ]; then desk="main ${DE_LIST[0]}; extra ${DE_LIST[*]:1}"; else desk="none"; fi
+  case "$ROOT_MODE" in off) root_txt="disabled" ;; same) root_txt="same password" ;; *) root_txt="own password" ;; esac
+  if [ "$SUDO" = 1 ]; then sudo_txt="sudo"; else sudo_txt="no sudo"; fi
+  whiptail --backtitle "$BT" --title "Summary" --defaultno --yesno \
+"Language:   $SYS_LANG        Keyboard: $KEYMAP
+Time zone:  $TZONE
+
+Disk:       $DISK ($DISK_SIZE) will be ERASED
+Layout:     $LAYOUT, swap: $SWAP
+Boot:       $boot, splash: $ply
+
+Host:       $PX_HOSTNAME
+User:       $PX_USERNAME ($sudo_txt), shell: $SHELL_CHOICE
+Root:       $root_txt
+
+Desktops:   $desk
+Apps:       $apps selected
+
+Erase $DISK and install Porphyx Linux?" 25 74
+}
+
+compute_packages() {
+  local p
+  PX_PKGS_ADD=(zsh); DEFER=()
+  for p in "${SEL[@]:-}" "${DE_PKGS[@]:-}"; do
+    [ -n "$p" ] || continue
+    case "$p" in aur:*|flatpak:*) DEFER+=("$p"); continue ;; esac
+    if pacman -Si "$p" >/dev/null 2>&1 || pacman -Sg "$p" >/dev/null 2>&1; then PX_PKGS_ADD+=("$p"); else DEFER+=("$p"); fi
+  done
+}
+
+build_config() {
+  local desk=none
+  if [ "${#DE_LIST[@]}" -gt 0 ]; then desk="${DE_LIST[*]}"; fi
+  compute_packages
+  printf 'PORPHYX_APPS="%s"\nPORPHYX_DESKTOP="%s"\n' "${SEL[*]:-}" "$desk" > /tmp/porphyx-selection.env
+  chmod 644 /tmp/porphyx-selection.env
+  python3 "$PX/gpu-config.py" "$PX/archinstall.json" "$CFG" >/dev/null 2>&1 || cp "$PX/archinstall.json" "$CFG"
+  chmod 600 "$CFG"
+  PX_HOST="$PX_HOSTNAME" PX_TZ="$TZONE" PX_KEYMAP="$KEYMAP" PX_LANG="$SYS_LANG" PX_SWAP="$SWAP" PX_BOOT="$BOOT" PX_PLY="$PLY" \
+  PX_USER="$PX_USERNAME" PX_UHASH="$UHASH" PX_SUDO="$SUDO" PX_PKGS="${PX_PKGS_ADD[*]}" python3 - "$CFG" <<'PYMERGE'
+import json, os, sys
+p = sys.argv[1]
+e = os.environ
+c = json.load(open(p))
+c["hostname"] = e["PX_HOST"]
+c["timezone"] = e["PX_TZ"]
+c["locale_config"] = {"kb_layout": e["PX_KEYMAP"], "sys_enc": "UTF-8", "sys_lang": e["PX_LANG"]}
+c["swap"] = {"enabled": e["PX_SWAP"] == "zram", "algorithm": "zstd"}
+bl = {"bootloader": e["PX_BOOT"], "uki": False, "removable": False}
+if e.get("PX_PLY"):
+    bl["plymouth"] = e["PX_PLY"]
+c["bootloader_config"] = bl
+c["disk_config"] = {"config_type": "pre_mounted_config", "mountpoint": "/mnt"}
+c["users"] = [{"username": e["PX_USER"], "enc_password": e["PX_UHASH"], "sudo": e["PX_SUDO"] == "1", "groups": []}]
+pk = list(c.get("packages", []))
+for x in e.get("PX_PKGS", "").split():
+    if x not in pk:
+        pk.append(x)
+c["packages"] = pk
+json.dump(c, open(p, "w"), indent=2)
+PYMERGE
+}
+
+run() { echo "+ $*"; "$@" || die "failed: $*"; }
+
+do_install() {
+  local P1 P2 out
+  clear
+  echo "== Porphyx installer: preparing the configuration"
+  build_config
+  if [ -n "${PORPHYX_DRYRUN:-}" ]; then
+    echo "== DRY RUN: nothing was written to any disk"
+    sed -E 's/("enc_password": ")[^"]*/\1<hidden>/' "$CFG"
+    echo "== left for porphyx setup (multilib, AUR, Flatpak): ${DEFER[*]:-none}"
+    echo "== selection.env"; cat /tmp/porphyx-selection.env
+    echo "== archinstall bootloaders / plymouth themes seen by the installer: boot=[$BOOT] plymouth=[${PLY:-none}]"
+    rm -f "$CFG"
+    exit 0
+  fi
+  echo "== Partitioning $DISK ($LAYOUT)"
+  swapoff -a 2>/dev/null; umount -R /mnt 2>/dev/null
+  case "$DISK" in *[0-9]) P1="${DISK}p1"; P2="${DISK}p2" ;; *) P1="${DISK}1"; P2="${DISK}2" ;; esac
+  run wipefs -af "$DISK"
+  run sgdisk --zap-all "$DISK"
+  run sgdisk -n1:0:+1GiB -t1:ef00 -c1:ESP -n2:0:0 -t2:8300 -c2:porphyx "$DISK"
+  run partprobe "$DISK"
+  udevadm settle
+  run mkfs.fat -F32 -n ESP "$P1"
+  if [ "$LAYOUT" = btrfs ]; then
+    run mkfs.btrfs -f -L porphyx "$P2"
+    run mount "$P2" /mnt
+    for sv in @ @home @log @pkg @.snapshots; do run btrfs subvolume create "/mnt/$sv"; done
+    run umount /mnt
+    run mount -o subvol=@,compress=zstd,noatime "$P2" /mnt
+    run mkdir -p /mnt/home /mnt/var/log /mnt/var/cache/pacman/pkg /mnt/.snapshots /mnt/boot
+    run mount -o subvol=@home,compress=zstd,noatime "$P2" /mnt/home
+    run mount -o subvol=@log,compress=zstd,noatime "$P2" /mnt/var/log
+    run mount -o subvol=@pkg,compress=zstd,noatime "$P2" /mnt/var/cache/pacman/pkg
+    run mount -o subvol=@.snapshots,compress=zstd,noatime "$P2" /mnt/.snapshots
+  else
+    run mkfs.ext4 -F -L porphyx "$P2"
+    run mount "$P2" /mnt
+    run mkdir -p /mnt/boot
+  fi
+  run mount "$P1" /mnt/boot
+  echo "== Installing (archinstall, silent)"
+  archinstall --silent --skip-ntp --skip-wkd --plugin "$PX/plugin.py" --config "$CFG"
+  out=$?
+  rm -f "$CFG"
+  if [ "$out" -ne 0 ]; then
+    echo "archinstall exited with code $out. Log: /var/log/archinstall/install.log" >&2
+    exit "$out"
+  fi
+  echo "== Final touches"
+  case "$ROOT_MODE" in
+    off) arch-chroot /mnt passwd -l root >/dev/null 2>&1 || true ;;
+    *) printf 'root:%s\n' "$ROOTHASH" | arch-chroot /mnt chpasswd -e || echo "WARNING: could not set the root password" >&2 ;;
+  esac
+  if [ "$SHELL_CHOICE" = zsh ] && [ -x /mnt/usr/bin/zsh ]; then
+    arch-chroot /mnt chsh -s /usr/bin/zsh "$PX_USERNAME" || echo "WARNING: could not set zsh as the shell" >&2
+  fi
+  sync
+  umount -R /mnt 2>/dev/null
+  out=$(wt --title "Done" --menu "Porphyx Linux is installed. Remove the installation medium before booting." 13 66 3 \
+    off "Power off (recommended)" reboot "Reboot" stay "Stay in the live system") || out=stay
+  case "$out" in off) poweroff ;; reboot) reboot ;; esac
+}
+
+STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_user step_desktops step_apps step_summary)
+i=0
+while [ "$i" -lt "${#STEPS[@]}" ]; do
+  if "${STEPS[$i]}"; then
+    i=$((i + 1))
+  elif [ "$i" -le 1 ]; then
+    if yn "Quit" "Quit the installer?" 8 50; then clear; exit 1; fi
+  else
+    i=$((i - 1))
+  fi
+done
+do_install
