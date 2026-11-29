@@ -296,13 +296,18 @@ do_install() {
   case "$DISK" in *[0-9]) P1="${DISK}p1"; P2="${DISK}p2" ;; *) P1="${DISK}1"; P2="${DISK}2" ;; esac
   run wipefs -af "$DISK"
   run sgdisk --zap-all "$DISK"
+  run dd if=/dev/zero of="$DISK" bs=1M count=8 status=none
   run sgdisk -n1:0:+1GiB -t1:ef00 -c1:ESP -n2:0:0 -t2:8300 -c2:porphyx "$DISK"
   run partprobe "$DISK"
   udevadm settle
+  run wipefs -af "$P1" "$P2"
+  run dd if=/dev/zero of="$P2" bs=1M count=16 status=none
   run mkfs.fat -F32 -n ESP "$P1"
   if [ "$LAYOUT" = btrfs ]; then
     run mkfs.btrfs -f -L porphyx "$P2"
-    run mount "$P2" /mnt
+    udevadm settle
+    [ "$(blkid -p -s TYPE -o value "$P2" 2>/dev/null)" = btrfs ] || die "$P2 is not btrfs after mkfs (see $LOGF)"
+    run mount -t btrfs "$P2" /mnt
     for sv in @ @home @log @pkg @.snapshots; do run btrfs subvolume create "/mnt/$sv"; done
     run umount /mnt
     run mount -o subvol=@,compress=zstd,noatime "$P2" /mnt
@@ -313,10 +318,11 @@ do_install() {
     run mount -o subvol=@.snapshots,compress=zstd,noatime "$P2" /mnt/.snapshots
   else
     run mkfs.ext4 -F -L porphyx "$P2"
-    run mount "$P2" /mnt
+    udevadm settle
+    run mount -t ext4 "$P2" /mnt
     run mkdir -p /mnt/boot
   fi
-  run mount "$P1" /mnt/boot
+  run mount -t vfat "$P1" /mnt/boot
   echo "== Installing (archinstall, silent)"
   archinstall --silent --skip-ntp --skip-wkd --plugin "$PX/plugin.py" --config "$CFG"
   out=$?
