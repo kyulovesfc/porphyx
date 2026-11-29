@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# porphyx-stage - runs "porphyx setup" inside the freshly installed system (mounted at /mnt).
+# Usage: porphyx-stage <username>   (needs the target mounted and the network up)
+set -uo pipefail
+U="${1:-}"
+ROOT="${PX_ROOT:-/mnt}"
+REPO_URL="${PORPHYX_REPO_URL:-https://github.com/kyulovesfc/porphyx}"
+[ -n "$U" ] || { echo "usage: porphyx-stage <username>" >&2; exit 2; }
+[ -d "$ROOT/home/$U" ] || { echo "ERROR: $ROOT/home/$U does not exist" >&2; exit 2; }
+SF="$ROOT/etc/sudoers.d/99-porphyx-tmp"
+trap 'rm -f "$SF"' EXIT
+mkdir -p "$ROOT/etc/sudoers.d"
+printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$U" > "$SF"
+chmod 440 "$SF"
+
+echo "== porphyx setup inside the new system (user $U)"
+setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
+  HOME="/home/$U" USER="$U" LOGNAME="$U" SHELL=/bin/bash \
+  PATH=/usr/local/bin:/usr/bin:/usr/bin/vendor_perl \
+  PORPHYX_ASSUME_YES=1 REPO_URL="$REPO_URL" \
+  bash -c 'cd "$HOME" && { [ -d porphyx/.git ] || git clone --depth 1 "$REPO_URL" porphyx; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
+rc=$?
+
+echo "== Check (rc=$rc)"
+for u in greetd sddm gdm; do
+  printf '%-8s %s\n' "$u" "$(arch-chroot "$ROOT" systemctl is-enabled "$u" 2>&1 | head -1)"
+done
+echo "sessions: $(command ls "$ROOT/usr/share/wayland-sessions" 2>/dev/null | tr '\n' ' ')"
+for p in noctalia-greeter umbriel-git labwc; do
+  arch-chroot "$ROOT" pacman -Q "$p" 2>&1 | head -1
+done
+exit "$rc"

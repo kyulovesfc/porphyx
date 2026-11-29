@@ -334,6 +334,11 @@ do_install() {
   if [ "$SHELL_CHOICE" = zsh ] && [ -x /mnt/usr/bin/zsh ]; then
     arch-chroot /mnt chsh -s /usr/bin/zsh "$PX_USERNAME" || echo "WARNING: could not set zsh as the shell" >&2
   fi
+  echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
+  bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66
+  fi
   sync
   umount -R /mnt 2>/dev/null
   out=$(wt --title "Done" --menu "Porphyx Linux is installed. Remove the installation medium before booting." 13 66 3 \
