@@ -18,13 +18,14 @@ BT="Porphyx Linux"
 wt()  { whiptail --backtitle "$BT" "$@" 3>&1 1>&2 2>&3; }
 msg() { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-12}" "${4:-70}"; }
 yn()  { whiptail --backtitle "$BT" --title "$1" --yesno "$2" "${3:-10}" "${4:-70}"; }
-die() { clear; echo "ERROR: $*" >&2; exit 1; }
+die() { echo "ERROR: $*" >&2; exit 1; }
 
 SYS_LANG=en_US; KEYMAP=la-latin1; TZONE=America/Mexico_City
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
 BOOT=""; PLY=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=off; SUDO=1; SHELL_CHOICE=zsh
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
 CFG=/tmp/porphyx-archinstall.json
+LOGF=/tmp/porphyx-installer.log
 
 ask_pass() {
   local a b
@@ -106,7 +107,7 @@ step_disk() {
   done < <(lsblk -dnpo NAME,SIZE -e 7,11)
   [ "${#items[@]}" -gt 0 ] || { msg "Disk" "No installable disks found." 8 50; die "no disks"; }
   out=$(wt --title "Disk" --menu "Select the disk to ERASE and install on" 16 70 6 "${items[@]}") || return 1
-  DISK="$out"; DISK_SIZE=$(lsblk -dno SIZE "$DISK")
+  DISK="$out"; DISK_SIZE=$(lsblk -dno SIZE "$DISK" | xargs)
   out=$(wt --title "Disk layout" --default-item "$LAYOUT" --menu "Layout for $DISK (UEFI/GPT, 1 GiB EFI partition mounted at /boot)" 14 80 2 \
     btrfs "btrfs with subvolumes @ @home @log @pkg @.snapshots (recommended)" \
     ext4 "ext4, a single root partition") || return 1
@@ -268,7 +269,13 @@ json.dump(c, open(p, "w"), indent=2)
 PYMERGE
 }
 
-run() { echo "+ $*"; "$@" || die "failed: $*"; }
+run() {
+  local o rc
+  echo "+ $*" | tee -a "$LOGF"
+  o=$("$@" 2>&1); rc=$?
+  if [ -n "$o" ]; then echo "$o" | tee -a "$LOGF"; fi
+  [ "$rc" -eq 0 ] || die "failed (exit $rc): $*"
+}
 
 do_install() {
   local P1 P2 out
