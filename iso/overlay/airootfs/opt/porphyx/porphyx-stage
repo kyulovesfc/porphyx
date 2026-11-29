@@ -10,8 +10,10 @@ REPO_URL="${PORPHYX_REPO_URL:-https://github.com/kyulovesfc/porphyx}"
 SF="$ROOT/etc/sudoers.d/99-porphyx-tmp"
 trap 'rm -f "$SF"' EXIT
 mkdir -p "$ROOT/etc/sudoers.d"
-printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$U" > "$SF"
+printf 'Defaults:%s !authenticate\n%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "$U" "$U" > "$SF"
 chmod 440 "$SF"
+arch-chroot "$ROOT" visudo -c 2>&1 | tail -3
+ls -l "$ROOT/etc/sudoers.d"; grep -n include "$ROOT/etc/sudoers"
 
 echo "== porphyx setup inside the new system (user $U)"
 setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
