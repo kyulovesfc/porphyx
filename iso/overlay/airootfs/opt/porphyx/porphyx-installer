@@ -117,6 +117,7 @@ step_disk() {
 
 step_boot() {
   local out k v grub_v="" sysd_v=""; local -a bl=() ply=() items=()
+  whiptail --backtitle "$BT" --title "Boot" --infobox "Loading boot options..." 6 40
   while IFS='|' read -r k v; do
     case "$k" in BL) bl+=("$v") ;; PLY) ply+=("$v") ;; esac
   done < <(python3 - <<'PYBL' 2>/dev/null
