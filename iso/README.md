@@ -1,15 +1,16 @@
 # iso/
 
-ISO de Arch (archiso) con `porphyx-install` (archinstall modificado, online). Instala solo la base de Arch:
-kernel, firmware, red, drivers de GPU, audio y bluetooth. El escritorio no va en la ISO.
-
-Despues del primer reinicio, en la TTY: `porphyx setup` (ver `porphyx/`). Clona este repo y corre `install.sh`
-adaptado: Umbriel, Noctalia, Luciole y noctalia-greeter.
+ISO de Arch (archiso) con el instalador TUI `porphyx-install` (`opt/porphyx/porphyx-installer`, whiptail con la paleta de Porphyx).
+archinstall solo actua como motor (`--silent`) para la base; despues `porphyx-stage` corre `porphyx setup` dentro del sistema
+instalado: escritorios (Umbriel/Labwc + Noctalia, GNOME, KDE), apps y noctalia-greeter. Requiere internet y UEFI.
 
 | Archivo | Que es |
 |---|---|
 | `target-packages.txt` | Paquetes oficiales de la base instalada |
-| `gen-config.py` | Genera archinstall.json (teclado latam, hostname porphyx, systemd-boot) |
+| `gen-config.py` | Genera la base de archinstall.json (hostname porphyx, teclado latam) |
 | `check-packages.sh` | Verifica que target-packages.txt resuelva en Arch puro |
 | `build-iso.sh` | Arma la ISO en `out/` |
-| `overlay/` | Archivos de la ISO: launcher porphyx-install, plugin de archinstall, motd, tema de consola |
+| `overlay/opt/porphyx/` | porphyx-installer, porphyx-network (Wi-Fi/cable), porphyx-stage, plugin.py de archinstall, gpu-config.py |
+| `overlay/` (resto) | Launcher porphyx-install, motd, issue, os-release, tema de consola |
+
+Los menus de apps y escritorios (`select-apps.sh`, `select-desktop.sh`, `categories.conf`, `desktops.conf`) se archivan desde `porphyx/` al armar la ISO.
