@@ -185,7 +185,7 @@ else
   echo "zen-browser-bin already installed, skipping pacman."
 fi
 
-systemctl --user daemon-reload
+systemctl --user daemon-reload 2>/dev/null || true
 
 need_paru() { command -v paru >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm paru; }
 PORPHYX_SESSION="${PORPHYX_SESSION:-umbriel}"
@@ -230,9 +230,9 @@ _otros=()
 for _pkg in niri hyprland sway river labwc plasma-desktop plasma-workspace gnome-shell gnome-session xfce4-session cosmic-session cinnamon budgie-desktop mate-session-manager lxqt-session i3-wm bspwm awesome openbox qtile; do
   pacman -Qq "$_pkg" >/dev/null 2>&1 && _otros+=("$_pkg")
 done
-if [ "$HAS_UMBRIEL" = 1 ] && [ "${#_otros[@]}" -gt 0 ]; then
+if [ "$HAS_UMBRIEL" = 1 ] && [ "${#_otros[@]}" -gt 0 ] && [ -z "${PORPHYX_ASSUME_YES:-}" ]; then
   echo "Other desktops or compositors installed: ${_otros[*]}"
-  if [ -r /dev/tty ]; then
+  if ( : </dev/tty ) 2>/dev/null; then
     read -r -p "Remove them and keep Umbriel as the main desktop? [y/N] " _resp </dev/tty
   else
     _resp=n
@@ -257,7 +257,7 @@ fi
 # KYU-POWERKEY
 echo "== Power button (lock + suspend) =="
 sudo install -Dm644 "$REPO_DIR/logind/50-porphyx-powerkey.conf" /etc/systemd/logind.conf.d/50-porphyx-powerkey.conf
-sudo systemctl kill -s HUP systemd-logind
+sudo systemctl kill -s HUP systemd-logind 2>/dev/null || true
 
 # KYU-TERMINAL-APPS
 echo "== Terminal apps (cava, cmatrix, lavat, tty-clock, playerctl) =="
