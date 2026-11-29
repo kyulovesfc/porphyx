@@ -17,7 +17,7 @@ echo "== porphyx setup inside the new system (user $U)"
 setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
   HOME="/home/$U" USER="$U" LOGNAME="$U" SHELL=/bin/bash \
   PATH=/usr/local/bin:/usr/bin:/usr/bin/vendor_perl \
-  PORPHYX_ASSUME_YES=1 REPO_URL="$REPO_URL" \
+  PORPHYX_ASSUME_YES=1 PORPHYX_NET_OK=1 REPO_URL="$REPO_URL" \
   bash -c 'cd "$HOME" && { [ -d porphyx/.git ] || git clone --depth 1 "$REPO_URL" porphyx; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
 rc=$?
 

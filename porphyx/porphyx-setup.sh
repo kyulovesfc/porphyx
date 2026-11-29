@@ -19,7 +19,7 @@ trap 'kill "$SUDO_KEEP" 2>/dev/null || true' EXIT
 
 echo "== Network =="
 # KYU-NET-CHECK: without network, open nmtui to connect and retry
-if ! ping -c1 -W5 archlinux.org >/dev/null 2>&1; then
+if [ -z "${PORPHYX_NET_OK:-}" ] && ! ping -c1 -W5 archlinux.org >/dev/null 2>&1; then
   echo "No connection. Connect to continue."
   command -v nmtui >/dev/null 2>&1 && nmtui
   ping -c1 -W5 archlinux.org >/dev/null 2>&1 || die "no internet; connect (nmtui) and run porphyx setup again"

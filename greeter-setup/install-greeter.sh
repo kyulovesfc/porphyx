@@ -6,8 +6,8 @@
 set -e
 
 echo "Verificando dependencias..."
-pacman -Qi greetd >/dev/null 2>&1 || sudo pacman -S --needed greetd
-pacman -Qi noctalia-greeter >/dev/null 2>&1 || sudo pacman -S --needed noctalia-greeter
+pacman -Qi greetd >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm greetd
+pacman -Qi noctalia-greeter >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm noctalia-greeter
 
 echo "Copiando config de greetd..."
 sudo install -Dm644 "$(dirname "$0")/config.toml" /etc/greetd/config.toml
