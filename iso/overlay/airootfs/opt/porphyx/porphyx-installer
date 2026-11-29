@@ -43,12 +43,7 @@ ask_pass() {
 
 step_welcome() {
   [ -d /sys/firmware/efi ] || { msg "UEFI required" "This system did not boot in UEFI mode. The Porphyx installer supports UEFI only." 10 62; die "UEFI boot required"; }
-  command -v nm-online >/dev/null 2>&1 && nm-online -q -t 15
-  if ! ping -c1 -W3 archlinux.org >/dev/null 2>&1; then
-    msg "Network" "No internet connection. The installer downloads packages, so connect now (nmtui opens next)." 10 64
-    nmtui
-    ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { msg "Network" "Still offline; the installer needs internet." 8 56; die "no internet"; }
-  fi
+  bash "$PX/porphyx-network" || die "no internet"
   echo "Preparing the live keyring..."
   for _ in $(seq 1 120); do systemctl is-active --quiet pacman-init.service && break; sleep 1; done
   pacman -Sy >/dev/null 2>&1 || true

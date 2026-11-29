@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# porphyx-network - TUI to get online (Wi-Fi or Ethernet) through NetworkManager.
+# Exit 0 = online, 1 = cancelled or still offline.
+set -uo pipefail
+BT="${BT:-Porphyx Linux}"
+if [ -z "${NEWT_COLORS:-}" ]; then
+  export NEWT_COLORS='
+  root=white,black window=white,black border=magenta,black title=magenta,black roottext=magenta,black shadow=black,black
+  button=black,magenta actbutton=white,magenta compactbutton=white,black checkbox=white,black actcheckbox=black,magenta
+  entry=white,black disentry=gray,black label=white,black listbox=white,black actlistbox=black,magenta
+  sellistbox=magenta,black actsellistbox=black,magenta textbox=white,black acttextbox=black,magenta helpline=white,black
+  emptyscale=black,black fullscale=magenta,magenta'
+fi
+
+wt()   { whiptail --backtitle "$BT" "$@" 3>&1 1>&2 2>&3; }
+msg()  { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-10}" "${4:-64}"; }
+info() { whiptail --backtitle "$BT" --title "$1" --infobox "$2" "${3:-7}" "${4:-56}"; }
+
+online() { ping -c1 -W3 archlinux.org >/dev/null 2>&1; }
+
+wait_online() {
+  local i
+  for i in $(seq 1 "$1"); do
+    online && return 0
+    sleep 1
+  done
+  return 1
+}
+
+has_type() { nmcli -t -f TYPE device 2>/dev/null | grep -qx "$1"; }
+
+verify() {
+  info "Network" "Checking the connection..."
+  if wait_online 15; then
+    msg "Network" "You are online." 7 40
+    return 0
+  fi
+  msg "Network" "Connected to the network, but there is no internet access. Try another network." 9 62
+  return 1
+}
+
+wifi_connect() {
+  local hidden="$1" ssid="" sec="open" pw="" idx out row sig s name n=0
+  local -a rows=() items=() ssids=() secs=() args=()
+  local -A seen=()
+  nmcli radio wifi on >/dev/null 2>&1
+  rfkill unblock wifi >/dev/null 2>&1
+  if [ "$hidden" = 1 ]; then
+    ssid=$(wt --title "Hidden network" --inputbox "Network name (SSID)" 9 60) || return 1
+    [ -n "$ssid" ] || return 1
+    pw=$(wt --title "Hidden network" --passwordbox "Password (leave empty if the network is open)" 9 60) || return 1
+  else
+    info "Wi-Fi" "Scanning for networks..."
+    nmcli device wifi rescan >/dev/null 2>&1
+    sleep 3
+    mapfile -t rows < <(nmcli -t --escape no -f SIGNAL,SECURITY,SSID device wifi list 2>/dev/null | sort -t: -k1,1nr)
+    for row in "${rows[@]}"; do
+      IFS=: read -r sig s name <<<"$row"
+      [ -n "$name" ] || continue
+      [ -n "${seen[$name]:-}" ] && continue
+      seen[$name]=1
+      [ -n "$s" ] || s=open
+      n=$((n + 1))
+      ssids[$n]="$name"; secs[$n]="$s"
+      items+=("$n" "$(printf '%3s%%  %-9s %s' "$sig" "$s" "$name")")
+    done
+    if [ "$n" -eq 0 ]; then
+      msg "Wi-Fi" "No Wi-Fi networks found. Move closer to the router or try again." 9 62
+      return 1
+    fi
+    idx=$(wt --title "Wi-Fi" --menu "Choose a network" 20 74 12 "${items[@]}") || return 1
+    ssid="${ssids[$idx]}"; sec="${secs[$idx]}"
+    [ "$sec" = open ] || pw=$(wt --title "Wi-Fi" --passwordbox "Password for $ssid" 9 60) || return 1
+  fi
+  info "Wi-Fi" "Connecting to $ssid..."
+  args=(device wifi connect "$ssid")
+  [ -n "$pw" ] && args+=(password "$pw")
+  [ "$hidden" = 1 ] && args+=(hidden yes)
+  if out=$(nmcli "${args[@]}" 2>&1); then
+    verify
+    return $?
+  fi
+  nmcli connection delete id "$ssid" >/dev/null 2>&1
+  msg "Wi-Fi" "Could not connect to $ssid.\n\n$out" 12 66
+  return 1
+}
+
+wired_connect() {
+  local d found=0
+  while read -r d; do
+    [ -n "$d" ] || continue
+    found=1
+    info "Ethernet" "Connecting $d..."
+    nmcli device connect "$d" >/dev/null 2>&1
+  done < <(nmcli -t -f DEVICE,TYPE device 2>/dev/null | awk -F: '$2=="ethernet"{print $1}')
+  if [ "$found" -eq 0 ]; then
+    msg "Ethernet" "No wired adapter found." 8 44
+    return 1
+  fi
+  verify
+}
+
+systemctl is-active --quiet NetworkManager 2>/dev/null || systemctl start NetworkManager >/dev/null 2>&1
+command -v nm-online >/dev/null 2>&1 && nm-online -q -t 10
+info "Network" "Checking the connection..."
+wait_online 3 && exit 0
+
+while :; do
+  items=()
+  if has_type wifi; then
+    items+=(wifi "Connect to a Wi-Fi network" hidden "Connect to a hidden Wi-Fi network")
+  fi
+  items+=(wired "Connect with a network cable" retry "Check the connection again")
+  choice=$(wt --title "Network" --cancel-button "Quit" --menu "No internet connection. The installer downloads packages, so connect first." 16 70 4 "${items[@]}") || exit 1
+  case "$choice" in
+    wifi)   wifi_connect 0 && exit 0 ;;
+    hidden) wifi_connect 1 && exit 0 ;;
+    wired)  wired_connect && exit 0 ;;
+    retry)  info "Network" "Checking the connection..."; wait_online 8 && exit 0 ;;
+  esac
+done
