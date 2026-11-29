@@ -22,6 +22,7 @@ setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
   PORPHYX_ASSUME_YES=1 PORPHYX_NET_OK=1 REPO_URL="$REPO_URL" \
   bash -c 'export XDG_RUNTIME_DIR="/tmp/xdg-run-$USER"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; cd "$HOME" && { [ -d porphyx/.git ] || git clone --depth 1 "$REPO_URL" porphyx; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
 rc=$?
+rm -rf "$ROOT/home/$U/.cache/porphyx/aur"
 
 echo "== Check (rc=$rc)"
 for u in greetd sddm gdm; do

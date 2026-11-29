@@ -334,10 +334,17 @@ do_install() {
   if [ "$SHELL_CHOICE" = zsh ] && [ -x /mnt/usr/bin/zsh ]; then
     arch-chroot /mnt chsh -s /usr/bin/zsh "$PX_USERNAME" || echo "WARNING: could not set zsh as the shell" >&2
   fi
+  if [ -f /mnt/etc/makepkg.conf ]; then
+    sed -i '/^OPTIONS=/ s/ debug / !debug /' /mnt/etc/makepkg.conf
+  fi
   echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
   bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66
+  fi
+  if [ -f /mnt/etc/default/grub ]; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Porphyx"/' /mnt/etc/default/grub
+    arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOGF" 2>&1 || echo "WARNING: could not regenerate grub.cfg" >&2
   fi
   sync
   umount -R /mnt 2>/dev/null
