@@ -2,7 +2,7 @@
 # Validar con: umbriel config validate
 
 [include.optional]
-files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml"]
+files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml", "noctalia-shaders.toml"]
 
 [general]
 autostart = ["noctalia"]
@@ -25,12 +25,12 @@ tap = true
 natural_scroll = true
 
 [input.focus]
-follows_mouse = true
+follows_mouse = "always"
 hover_raises = true
 
 [input.cursor]
 theme = "Skyrim-by-ru5tyshark-cursors"
-size = 48
+size = 40
 
 [appearance]
 prefer_no_csd = true
@@ -214,20 +214,28 @@ blur_optimized = false
 files = [
   "/usr/share/umbriel/effects/animation/reveal/effect.toml",
   "~/.config/umbriel/effects/animation/workspace_wipe_rev/effect.toml",
+  "~/.config/umbriel/effects/cursor/trail_morado/effect.toml",
   "/usr/share/umbriel/effects/border/pulse/effect.toml",
+  "/usr/share/umbriel/effects/animation/squash/effect.toml",
+  "/usr/share/umbriel/effects/cursor/trail/effect.toml",
+  "/usr/share/umbriel/effects/cursor/trail-path/effect.toml",
+  "/usr/share/umbriel/effects/cursor/glow/effect.toml",
+  "/usr/share/umbriel/effects/screen/vignette/effect.toml",
+  "/usr/share/umbriel/effects/window/scanlines/effect.toml",
 ]
 
 [animation.windows_in]
 curve = "spring:1,900"
-effect = "reveal"
+style = "popin"
 
 [animation.windows_out]
 curve = "spring:1,1400"
-effect = "reveal"
+style = "popin"
 
 [animation.windows_move]
 enabled = true
 curve = "spring:1,800"
+effect = "squash"
 
 [animation.workspaces]
 style = "reveal"
@@ -243,6 +251,7 @@ enabled = false
 dim = 0.15
 
 [effects]
+cursor = ""
 border = "pulse"
 
 [[scratchpad]]
