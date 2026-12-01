@@ -29,15 +29,10 @@
     "kernel",
     "uptime",
     "shell",
+    "cpu",
     {
-      "type": "cpuusage",
-      "key": "CPU",
-      "format": "{avg}"
-    },
-    {
-      "type": "command",
-      "key": "GPU",
-      "text": "for d in /sys/bus/pci/devices/*; do [ \"$(cat $d/vendor 2>/dev/null)\" = 0x10de ] || continue; case \"$(cat $d/class 2>/dev/null)\" in 0x03*) ;; *) continue ;; esac; if [ \"$(cat $d/power/runtime_status 2>/dev/null)\" = suspended ]; then echo off; else u=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' '); [ -n \"$u\" ] && echo \"$u%\" || echo n/a; fi; exit; done; echo n/a"
+      "type": "gpu",
+      "hideType": "integrated"
     },
     "memory",
     "disk"
