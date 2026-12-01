@@ -6,6 +6,7 @@ sudo
 git
 base-devel
 networkmanager
+libnewt
 efibootmgr
 # GPU: iGPU AMD + dGPU NVIDIA (hibrido)
 mesa
