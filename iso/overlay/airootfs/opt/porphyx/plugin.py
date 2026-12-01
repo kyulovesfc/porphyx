@@ -12,6 +12,10 @@ class Plugin:
         bindir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SRC / "porphyx", bindir / "porphyx")
         (bindir / "porphyx").chmod(0o755)
+        netsrc = SRC / "porphyx-network"
+        if netsrc.exists():
+            shutil.copy2(netsrc, bindir / "porphyx-network")
+            (bindir / "porphyx-network").chmod(0o755)
         (target / "etc").mkdir(parents=True, exist_ok=True)
         issue = Path("/etc/issue")
         if issue.exists():

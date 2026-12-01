@@ -12,8 +12,12 @@ case "${1:-help}" in
       # KYU-NET-CHECK: hace falta red para clonar; si no hay, abre nmtui
       if ! ping -c1 -W5 archlinux.org >/dev/null 2>&1; then
         echo "Sin conexion. Conectate para continuar."
-        command -v nmtui >/dev/null 2>&1 && nmtui
-        ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { echo "ERROR: sin internet; conectate (nmtui) y vuelve a correr: porphyx setup" >&2; exit 1; }
+        if command -v porphyx-network >/dev/null 2>&1 && command -v whiptail >/dev/null 2>&1; then
+          porphyx-network || true
+        else
+          command -v nmtui >/dev/null 2>&1 && nmtui
+        fi
+        ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { echo "ERROR: sin internet; conectate y vuelve a correr: porphyx setup" >&2; exit 1; }
       fi
       command -v git >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm git
       git clone --depth 1 "$REPO_URL" "$REPO_DIR"

@@ -21,8 +21,12 @@ echo "== Network =="
 # KYU-NET-CHECK: without network, open nmtui to connect and retry
 if [ -z "${PORPHYX_NET_OK:-}" ] && ! ping -c1 -W5 archlinux.org >/dev/null 2>&1; then
   echo "No connection. Connect to continue."
-  command -v nmtui >/dev/null 2>&1 && nmtui
-  ping -c1 -W5 archlinux.org >/dev/null 2>&1 || die "no internet; connect (nmtui) and run porphyx setup again"
+  if command -v porphyx-network >/dev/null 2>&1 && command -v whiptail >/dev/null 2>&1; then
+    porphyx-network || true
+  else
+    command -v nmtui >/dev/null 2>&1 && nmtui
+  fi
+  ping -c1 -W5 archlinux.org >/dev/null 2>&1 || die "no internet; connect and run porphyx setup again"
 fi
 echo "ok"
 
