@@ -130,6 +130,7 @@ action = "overview-open"
 "Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling master stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
+"Mod+Shift+Space" = "window-move-to-scratchpad term"
 "Mod+Ctrl+E" = { action = "effect-border-toggle", repeat = false }
 
 "Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
@@ -214,6 +215,7 @@ blur_optimized = false
 files = [
   "/usr/share/umbriel/effects/animation/reveal/effect.toml",
   "~/.config/umbriel/effects/animation/workspace_wipe_rev/effect.toml",
+  "/usr/share/umbriel/effects/animation/workspace_wipe/effect.toml",
   "~/.config/umbriel/effects/cursor/trail_morado/effect.toml",
   "/usr/share/umbriel/effects/border/pulse/effect.toml",
   "/usr/share/umbriel/effects/animation/squash/effect.toml",
@@ -238,8 +240,8 @@ curve = "spring:1,800"
 effect = "squash"
 
 [animation.workspaces]
-style = "reveal"
-effect = "workspace_wipe_rev"
+style = "slide"
+#effect = "workspace_wipe"
 duration_ms = 300
 curve = "easeout"
 
@@ -251,7 +253,7 @@ enabled = false
 dim = 0.15
 
 [effects]
-cursor = ""
+cursor = "trail_morado"
 border = "pulse"
 
 [[scratchpad]]
