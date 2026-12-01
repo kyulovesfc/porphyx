@@ -130,7 +130,7 @@ action = "overview-open"
 "Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling master stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
-"Mod+Shift+Space" = "window-move-to-scratchpad term"
+"Mod+Shift+Z" = "window-move-to-scratchpad term"
 "Mod+Ctrl+E" = { action = "effect-border-toggle", repeat = false }
 
 "Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
@@ -244,6 +244,17 @@ style = "slide"
 #effect = "workspace_wipe"
 duration_ms = 300
 curve = "easeout"
+
+[animation.scratchpad]
+enabled = true
+curve = "spring:1,800"
+dim = 0.4
+blur = true
+
+[animation.overview]
+enabled = true
+curve = "spring:0.7,700"
+workspace_curve = "spring:1,1000"
 
 [animation.layers]
 enabled = true
