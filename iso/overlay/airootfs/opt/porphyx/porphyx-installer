@@ -342,6 +342,10 @@ do_install() {
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66
   fi
+  if [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
+    cp -r /usr/share/plymouth/themes/porphyx /mnt/usr/share/plymouth/themes/
+    arch-chroot /mnt plymouth-set-default-theme -R porphyx >>"$LOGF" 2>&1 || echo "WARNING: could not set the Porphyx Plymouth theme" >&2
+  fi
   if [ -f /mnt/etc/default/grub ]; then
     sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Porphyx"/' /mnt/etc/default/grub
     arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOGF" 2>&1 || echo "WARNING: could not regenerate grub.cfg" >&2
