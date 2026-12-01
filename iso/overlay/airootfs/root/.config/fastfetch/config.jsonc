@@ -32,7 +32,7 @@
     {
       "type": "cpuusage",
       "key": "CPU",
-      "format": "{avg}%"
+      "format": "{avg}"
     },
     {
       "type": "command",

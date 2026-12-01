@@ -2,7 +2,7 @@
 # Validar con: umbriel config validate
 
 [include.optional]
-files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml", "noctalia-shaders.toml"]
+files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml"]
 
 [general]
 autostart = ["noctalia"]
