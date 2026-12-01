@@ -2,7 +2,7 @@
 Type=Application
 Name=CMatrix
 Comment=Lluvia de Matrix en terminal
-Exec=foot --app-id=porphyx-cmatrix --title=CMatrix cmatrix -ab
+Exec=foot --app-id=porphyx-cmatrix --title=CMatrix cmatrix -ab -C magenta
 Icon=utilities-terminal
 Categories=System;Utility;
 Keywords=cmatrix;matrix;
