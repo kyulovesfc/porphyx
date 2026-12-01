@@ -2,7 +2,7 @@
 
 A lightweight Arch Linux with a Noctalia desktop: the Umbriel Wayland compositor, the Noctalia v5 shell and a greetd login, installed from its own ISO in two phases.
 
-> **Status:** in development. The full flow is validated in a virtual machine; testing on real hardware is ongoing.
+> **Status:** in development. The new installer is still being tested in a virtual machine; testing on real hardware is pending.
 
 ## Download
 
@@ -30,7 +30,7 @@ Porphyx installs in two phases. Both need an internet connection and offer a tex
 porphyx-install
 ```
 
-It is a basic `archinstall` with the project defaults already set: Latin American keyboard, `es_MX` locale, `America/Mexico_City` timezone, hostname `porphyx` and systemd-boot. You only pick the disk and your user. Reboot when it finishes.
+A text installer with one page per step: network, language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), bootloader and boot splash theme, host name and user, desktops and apps. A summary is shown before anything is written to disk. `archinstall` only runs underneath as the engine. Reboot when it finishes.
 
 **Phase 2: desktop.** Log in on the TTY with your user and run:
 
@@ -38,9 +38,9 @@ It is a basic `archinstall` with the project defaults already set: Latin America
 porphyx setup
 ```
 
-It installs the desktop packages, deploys the dotfiles and sets up greetd. It asks for sudo once. Reboot, and you land in the Noctalia greeter and an Umbriel session.
+It installs the desktops and apps you picked in phase 1, deploys the dotfiles and sets up greetd. It asks for sudo once. Reboot and pick a session in the Noctalia greeter.
 
-Optional variables: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE` and `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs).
+Optional variables: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE`, `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs), `PORPHYX_DESKTOP="labwc gnome"` (or `none`), `PORPHYX_APPS`, `PORPHYX_DEFAULTS=1` (skip the menus) and `PORPHYX_RESELECT=1` (choose again instead of using the saved selection).
 
 ### On an existing Arch install
 
@@ -55,8 +55,8 @@ bash ~/porphyx/porphyx/porphyx-setup.sh
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, `linux` kernel, systemd-boot, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
-| Compositor | Umbriel with `xdg-desktop-portal-umbriel` and custom effects |
+| Base | Arch Linux, `linux` kernel, bootloader of your choice, btrfs or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
+| Desktops | Umbriel (default) and Labwc, both with Noctalia; GNOME and KDE Plasma as vanilla options. Several can be installed side by side |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter |
 | Files | Luciole, Papirus icons |
@@ -78,7 +78,8 @@ Umbriel, Luciole, lavat, oh-my-zsh and powerlevel10k come precompiled from the `
 | `Mod+B` / `Mod+E` | Zen Browser / Luciole |
 | `Mod+Alt+L` | Lock session |
 | `Mod+Q` | Close window |
-| `Mod+Z` | Terminal scratchpad |
+| `Mod+Z` | Show or hide the terminal scratchpad |
+| `Mod+Shift+Z` | Send the focused window to the scratchpad, or bring it back |
 | `Mod+T` / `Mod+F` | Toggle floating / maximize column |
 | `Mod+O` | Overview |
 | `Mod+1`..`9` | Go to workspace |
@@ -104,7 +105,7 @@ Everything must be committed: `porphyx/porphyx` is taken from `HEAD`.
 |---|---|
 | [`install.sh`](install.sh) | Deploys dotfiles and configures Umbriel, Noctalia and the apps; called by `porphyx setup` |
 | `porphyx/` | The `porphyx` command, `porphyx-setup.sh`, the AUR fallback installer and package lists |
-| `iso/` | ISO build: archiso profile, `porphyx-install`, branding |
+| `iso/` | ISO build: archiso profile, `porphyx-installer` (text installer), branding |
 | [`config/`](config/README.md) | Dotfiles: Noctalia, Umbriel, foot, zsh |
 | [`bin/`](bin/README.md) | Scripts installed to `~/.local/bin` |
 | [`greeter-setup/`](greeter-setup/README.md) | greetd + noctalia-greeter |
@@ -114,5 +115,6 @@ Everything must be committed: `porphyx/porphyx` is taken from `HEAD`.
 ## Limitations
 
 - The base is fixed for an AMD iGPU and an NVIDIA dGPU (`mesa`, `vulkan-radeon`, `nvidia-open`).
-- UEFI with systemd-boot only.
+- UEFI only.
+- The installer has not been fully tested on real hardware yet.
 - Umbriel and Noctalia are under active development and their config schema may change.
