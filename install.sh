@@ -249,6 +249,8 @@ fi
 if [ "$HAS_LABWC" = 1 ]; then
   echo "== Labwc (config + Noctalia autostart) =="
   backup_and_copy "$REPO_DIR/config/labwc" "$HOME/.config/labwc"
+  mkdir -p "$HOME/.config/xdg-desktop-portal"
+  cp "$REPO_DIR/config/xdg-desktop-portal/labwc-portals.conf" "$HOME/.config/xdg-desktop-portal/labwc-portals.conf"
   if [ -n "$CUR_THEME" ]; then
     printf 'XCURSOR_THEME=%s\nXCURSOR_SIZE=%s\n' "$CUR_THEME" "${CUR_SIZE:-24}" > "$HOME/.config/labwc/environment"
   fi
