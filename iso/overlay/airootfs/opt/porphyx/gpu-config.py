@@ -6,7 +6,7 @@ from pathlib import Path
 
 src, dst = sys.argv[1], sys.argv[2]
 cfg = json.loads(Path(src).read_text())
-VENDORS = {"0x10de": "nvidia", "0x1002": "amd", "0x8086": "intel"}
+VENDORS = {"0x10de": "nvidia", "0x1002": "amd", "0x8086": "intel", "0x1af4": "virtio"}
 
 vendors, count = set(), 0
 for dev in sorted(Path(os.environ.get("PORPHYX_SYSFS", "/sys/bus/pci/devices")).glob("*")):
@@ -28,6 +28,12 @@ if count:
         pkgs = [p for p in pkgs if "vulkan-radeon" not in p]
     if "intel" in vendors:
         pkgs += [p for p in ("vulkan-intel", "lib32-vulkan-intel", "intel-media-driver") if p not in pkgs]
+    # KYU-GPU-FALLBACK: sin GPU AMD/NVIDIA/Intel (maquina virtual) se instala un driver Vulkan explicito
+    if not (vendors & {"nvidia", "amd", "intel"}):
+        extra = ["vulkan-swrast", "lib32-vulkan-swrast"]
+        if "virtio" in vendors:
+            extra += ["vulkan-virtio", "lib32-vulkan-virtio"]
+        pkgs += [p for p in extra if p not in pkgs]
     svc = list(cfg.get("services", []))
     if "nvidia" not in vendors:
         svc = [s for s in svc if s != "nvidia-powerd"]
