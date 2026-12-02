@@ -4,9 +4,9 @@ polkit xdg-desktop-portal gnome-keyring noto-fonts noto-fonts-emoji ttf-dejavu
 # Apps y temas del repo
 papirus-icon-theme flatpak
 # Zsh
-zsh zoxide eza fzf zsh-autosuggestions zsh-syntax-highlighting zsh-completions zsh-history-substring-search pkgfile powerline-fonts vim
+zsh zoxide eza fzf zsh-autosuggestions zsh-syntax-highlighting zsh-completions zsh-history-substring-search pkgfile powerline-fonts
 # Sistema y apps (sync con instalacion real)
 networkmanager bluez bluez-utils pipewire pipewire-pulse pipewire-jack wireplumber power-profiles-daemon upower switcheroo-control fwupd keyd evtest cronie zram-generator fuse2 mesa-utils pacman-contrib rtkit
 btop nvtop fastfetch
 # Imagenes
-loupe kimageformats qt6-imageformats
+kimageformats qt6-imageformats
