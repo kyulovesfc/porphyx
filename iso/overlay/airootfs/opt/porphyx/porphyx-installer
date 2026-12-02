@@ -22,7 +22,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 SYS_LANG=en_US; KEYMAP=la-latin1; TZONE=America/Mexico_City
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
-BOOT=""; PLY=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=off; SUDO=1; SHELL_CHOICE=zsh
+BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
 CFG=/tmp/porphyx-archinstall.json
 LOGF=/tmp/porphyx-installer.log
@@ -136,15 +136,21 @@ PYBL
   done
   [ -n "$sysd_v" ] || sysd_v="Systemd-boot"
   [ -n "$grub_v" ] || grub_v="Grub"
-  out=$(wt --title "Boot loader" --default-item "${BOOT:-$sysd_v}" --menu "Boot loader" 12 70 2 \
-    "$sysd_v" "systemd-boot - simple and fast" "$grub_v" "GRUB - themes and more options") || return 1
+  out=$(wt --title "Boot loader" --default-item "${BOOT:-$grub_v}" --menu "Boot loader" 12 70 2 \
+    "$grub_v" "GRUB - themes and more options" "$sysd_v" "systemd-boot - simple and fast") || return 1
   BOOT="$out"
-  PLY=""
+  PLY=""; PLY_ARCH=""
   if [ "${#ply[@]}" -gt 0 ]; then
-    items=(none "No boot splash")
-    for k in "${ply[@]}"; do items+=("$k" "Plymouth theme: $k"); done
-    out=$(wt --title "Boot splash" --default-item "${PLY:-none}" --menu "Plymouth boot splash" 14 70 5 "${items[@]}") || return 1
-    if [ "$out" != none ]; then PLY="$out"; fi
+    local t base_ply="${ply[0]}"
+    for k in "${ply[@]}"; do if [ "$k" = bgrt ]; then base_ply=bgrt; fi; done
+    items=(none "No boot splash" porphyx "Black screen: no text on boot or shutdown")
+    for t in bgrt fade-in; do
+      for k in "${ply[@]}"; do if [ "$k" = "$t" ]; then items+=("$k" "Plymouth theme: $k"); fi; done
+    done
+    for k in "${ply[@]}"; do case "$k" in bgrt|fade-in) ;; *) items+=("$k" "Plymouth theme: $k") ;; esac; done
+    out=$(wt --title "Boot splash" --default-item none --menu "Plymouth boot splash" 15 74 6 "${items[@]}") || return 1
+    if [ "$out" != none ]; then PLY="$out"; PLY_ARCH="$out"; fi
+    if [ "$out" = porphyx ]; then PLY_ARCH="$base_ply"; fi
   fi
   return 0
 }
@@ -167,7 +173,7 @@ step_user() {
   UHASH="$PASSHASH"
   if yn "Administrator" "Give $PX_USERNAME administrator rights (sudo)?" 8 60; then SUDO=1; else SUDO=0; fi
   out=$(wt --title "Root account" --default-item "$ROOT_MODE" --menu "Root account" 13 74 3 \
-    off "Disabled (use sudo from your user)" same "Same password as $PX_USERNAME" own "Set a separate root password") || return 1
+    same "Same password as $PX_USERNAME" off "Disabled (use sudo from your user)" own "Set a separate root password") || return 1
   ROOT_MODE="$out"
   case "$ROOT_MODE" in
     same) ROOTHASH="$UHASH" ;;
@@ -239,7 +245,7 @@ build_config() {
   chmod 644 /tmp/porphyx-selection.env
   python3 "$PX/gpu-config.py" "$PX/archinstall.json" "$CFG" >/dev/null 2>&1 || cp "$PX/archinstall.json" "$CFG"
   chmod 600 "$CFG"
-  PX_HOST="$PX_HOSTNAME" PX_TZ="$TZONE" PX_KEYMAP="$KEYMAP" PX_LANG="$SYS_LANG" PX_SWAP="$SWAP" PX_BOOT="$BOOT" PX_PLY="$PLY" \
+  PX_HOST="$PX_HOSTNAME" PX_TZ="$TZONE" PX_KEYMAP="$KEYMAP" PX_LANG="$SYS_LANG" PX_SWAP="$SWAP" PX_BOOT="$BOOT" PX_PLY="$PLY_ARCH" \
   PX_USER="$PX_USERNAME" PX_UHASH="$UHASH" PX_SUDO="$SUDO" PX_PKGS="${PX_PKGS_ADD[*]}" python3 - "$CFG" <<'PYMERGE'
 import json, os, sys
 p = sys.argv[1]
@@ -337,18 +343,28 @@ do_install() {
   if [ -f /mnt/etc/makepkg.conf ]; then
     sed -i '/^OPTIONS=/ s/ debug / !debug /' /mnt/etc/makepkg.conf
   fi
-  echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
-  bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
-  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-    msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66
-  fi
-  if [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
+  # KYU-FINAL-EARLY: boot splash and GRUB branding run before the desktop stage, so a failed stage cannot skip them
+  if [ "$PLY" = porphyx ] && [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
     cp -r /usr/share/plymouth/themes/porphyx /mnt/usr/share/plymouth/themes/
     arch-chroot /mnt plymouth-set-default-theme -R porphyx >>"$LOGF" 2>&1 || echo "WARNING: could not set the Porphyx Plymouth theme" >&2
+    for a in quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0; do
+      if [ -f /mnt/etc/default/grub ]; then
+        grep '^GRUB_CMDLINE_LINUX_DEFAULT=' /mnt/etc/default/grub | grep -qF "$a" || sed -i "/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/\"\$/ $a\"/" /mnt/etc/default/grub
+      fi
+      for e in /mnt/boot/loader/entries/*.conf; do
+        [ -f "$e" ] || continue
+        grep -E '^options ' "$e" | grep -qF "$a" || sed -i "/^options / s/\$/ $a/" "$e"
+      done
+    done
   fi
   if [ -f /mnt/etc/default/grub ]; then
     sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Porphyx"/' /mnt/etc/default/grub
     arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOGF" 2>&1 || echo "WARNING: could not regenerate grub.cfg" >&2
+  fi
+  echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
+  bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66 || true
   fi
   sync
   umount -R /mnt 2>/dev/null

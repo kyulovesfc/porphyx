@@ -7,6 +7,11 @@ ROOT="${PX_ROOT:-/mnt}"
 REPO_URL="${PORPHYX_REPO_URL:-https://github.com/kyulovesfc/porphyx}"
 [ -n "$U" ] || { echo "usage: porphyx-stage <username>" >&2; exit 2; }
 [ -d "$ROOT/home/$U" ] || { echo "ERROR: $ROOT/home/$U does not exist" >&2; exit 2; }
+# OOM guard: rustc (ArtCraft) needs several GB and the live system has no swap
+if [ "$(id -u)" -eq 0 ] && [ "$(awk '/^SwapTotal/ {print $2}' /proc/meminfo)" -lt 4194304 ]; then
+  modprobe zram 2>/dev/null || true
+  zd=$(zramctl --find --size 8G --algorithm zstd 2>/dev/null) && mkswap "$zd" >/dev/null && swapon -p 100 "$zd" && echo "zram swap: $zd" || echo "WARNING: could not create zram swap" >&2
+fi
 SF="$ROOT/etc/sudoers.d/99-porphyx-tmp"
 trap 'rm -f "$SF"' EXIT
 mkdir -p "$ROOT/etc/sudoers.d"

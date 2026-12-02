@@ -11,7 +11,12 @@ command -v sudo >/dev/null 2>&1 || die "sudo is missing"
 
 # no prompts: no PKGBUILD review or per-package confirmation, build with all cores, sudo asked once
 export PORPHYX_ASSUME_YES="${PORPHYX_ASSUME_YES:-1}"
-export MAKEFLAGS="${MAKEFLAGS:--j$(nproc)}"
+# jobs limited by RAM (about 3 GB per job) so rustc and gcc do not hit OOM
+_mem_gb=$(( $(awk '/^MemTotal/ {print $2}' /proc/meminfo) / 1048576 ))
+_jobs=$(( _mem_gb / 3 )); [ "$_jobs" -ge 1 ] || _jobs=1
+[ "$_jobs" -le "$(nproc)" ] || _jobs=$(nproc)
+export MAKEFLAGS="${MAKEFLAGS:--j$_jobs}"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$_jobs}"
 sudo -v
 ( while kill -0 "$$" 2>/dev/null; do sudo -n -v 2>/dev/null; sleep 50; done ) &
 SUDO_KEEP=$!

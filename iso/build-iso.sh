@@ -21,6 +21,9 @@ git -C "$REPO_DIR" archive --format=tar HEAD porphyx/porphyx porphyx/select-apps
 python3 "$HERE/gen-config.py" "$HERE" "$A/archinstall.json"
 cp -a "$HERE/overlay/." "$W/profile/"
 sed -i 's|^  \["/usr/local/bin/choose-mirror"\]="0:0:755"|&\n  ["/usr/local/bin/porphyx-install"]="0:0:755"|' "$W/profile/profiledef.sh"
+# KYU-ISO-EXEC: installer y stage ejecutables en el live
+sed -i 's|^file_permissions=(|&\n  ["/opt/porphyx/porphyx-installer"]="0:0:755"\n  ["/opt/porphyx/porphyx-stage"]="0:0:755"|' "$W/profile/profiledef.sh"
+
 
 # KYU-ISO-NM: NetworkManager + nmtui en el live (en vez de iwd/networkd)
 P="$W/profile"
