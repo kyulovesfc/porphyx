@@ -13,13 +13,11 @@ start = [
     "volume",
     "spacer_3",
     "input_volume",
-    "cursor-effects",
     "spacer_3",
     "brightness",
     "spacer_3",
     "notifications",
     "spacer_3",
-    "shaders-bar",
     "spacer_3",
     "spacer_3",
     "clipboard",
@@ -37,12 +35,6 @@ community_ids = [ "zen-browser", "vscode", "heroiclauncher", "prismlauncher", "f
 
 [widget.clock]
 format = "{:%-I: %M: %S %p}"
-
-[widget.cursor-effects]
-type = "h465855hgg/cursor-effects:cursor-effects"
-
-[widget.shaders-bar]
-type = "barrulus/umbriel-shaders:shaders-bar"
 
 [widget.workspaces]
 capsule_border_width = 0.0
