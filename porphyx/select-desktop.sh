@@ -31,7 +31,7 @@ select_desktop() {
     command -v whiptail >/dev/null 2>&1 || interactive=0
   fi
 
-  last="${ids[0]}"
+  last=done
   while [ "$interactive" = 1 ]; do
     menu=()
     for id in "${ids[@]}"; do
