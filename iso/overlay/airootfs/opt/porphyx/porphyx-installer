@@ -380,9 +380,26 @@ do_install() {
   fi
   sync
   umount -R /mnt 2>/dev/null
-  out=$(wt --title "Done" --menu "Porphyx Linux is installed. Remove the installation medium before booting." 13 66 3 \
-    off "Power off (recommended)" reboot "Reboot" stay "Stay in the live system") || out=stay
-  case "$out" in off) poweroff ;; reboot) reboot ;; esac
+  clear
+  local -a fopts=("Power off (recommended)" "Reboot" "Stay in the live system")
+  local fsel=0 fi_ fk fk2
+  printf '\n  Porphyx Linux is installed. Remove the installation medium before booting.\n\n'
+  tput civis 2>/dev/null || true
+  while :; do
+    for fi_ in 0 1 2; do
+      if [ "$fi_" = "$fsel" ]; then printf '  \033[30;45m > %s \033[0m\033[K\n' "${fopts[$fi_]}"; else printf '    %s\033[K\n' "${fopts[$fi_]}"; fi
+    done
+    IFS= read -rsn1 fk || fk=""
+    if [ "$fk" = $'\033' ]; then
+      read -rsn2 -t 0.1 fk2 || fk2=""
+      case "$fk2" in '[A') fsel=$(( (fsel + 2) % 3 )) ;; '[B') fsel=$(( (fsel + 1) % 3 )) ;; esac
+    elif [ -z "$fk" ]; then
+      break
+    fi
+    printf '\033[3A'
+  done
+  tput cnorm 2>/dev/null || true
+  case "$fsel" in 0) poweroff ;; 1) reboot ;; *) clear ;; esac
 }
 
 STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_user step_desktops step_apps step_summary)
