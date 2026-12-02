@@ -9,4 +9,4 @@ zsh zoxide eza fzf zsh-autosuggestions zsh-syntax-highlighting zsh-completions z
 networkmanager bluez bluez-utils pipewire pipewire-pulse pipewire-jack wireplumber power-profiles-daemon upower switcheroo-control fwupd keyd evtest cronie zram-generator fuse2 mesa-utils pacman-contrib rtkit
 btop nvtop fastfetch
 # Imagenes
-nano gwenview kimageformats qt6-imageformats
+nano kimageformats qt6-imageformats
