@@ -92,7 +92,14 @@ for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock luciole-git h
   bash "$HERE/aur-install.sh" "$p" || echo "WARNING: $p not installed" >&2
 done
 
+# Selected AUR apps: use the prebuilt [porphyx] repo when it has them, build from the AUR otherwise
+if ! grep -q '^\[porphyx\]' /etc/pacman.conf; then
+  printf '\n[porphyx]\nSigLevel = Optional TrustAll\nServer = https://github.com/kyulovesfc/porphyx/releases/download/repo\n' | sudo tee -a /etc/pacman.conf >/dev/null
+fi
+sudo pacman -Sy >/dev/null 2>&1 || true
 for p in "${SEL_AUR[@]}"; do
+  if pacman -Qi "$p" >/dev/null 2>&1; then continue; fi
+  if pacman -Si "porphyx/$p" >/dev/null 2>&1 && sudo pacman -S --needed --noconfirm "porphyx/$p"; then continue; fi
   bash "$HERE/aur-install.sh" "$p" || echo "WARNING: $p not installed" >&2
 done
 
