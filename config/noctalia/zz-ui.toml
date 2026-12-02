@@ -1,0 +1,51 @@
+# Cambios de interfaz hechos desde la GUI de Noctalia (barra Utilities, widgets de plugins, hora, lanzador, plantillas de tema).
+# Se carga despues de zz-settings.toml. Sin lockscreen (lo genera install.sh por pantalla) ni fondos (van en zz-settings.toml).
+config_version = 20
+
+[bar.Utilities]
+enabled = true
+start = [
+    "spacer_3",
+    "network",
+    "spacer_3",
+    "bluetooth",
+    "spacer_3",
+    "volume",
+    "spacer_3",
+    "input_volume",
+    "cursor-effects",
+    "spacer_3",
+    "brightness",
+    "spacer_3",
+    "notifications",
+    "spacer_3",
+    "shaders-bar",
+    "spacer_3",
+    "spacer_3",
+    "clipboard",
+    "spacer_3"
+]
+
+[shell]
+time_format = "{:%-I:%M:%S%p}"
+
+    [shell.launcher]
+    app_grid = true
+
+[theme.templates]
+community_ids = [ "zen-browser", "vscode", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
+
+[widget.clock]
+format = "{:%-I: %M: %S %p}"
+
+[widget.cursor-effects]
+type = "h465855hgg/cursor-effects:cursor-effects"
+
+[widget.shaders-bar]
+type = "barrulus/umbriel-shaders:shaders-bar"
+
+[widget.workspaces]
+capsule_border_width = 0.0
+scale = 1.25
+show_tooltip = false
+style = "focus_hint"

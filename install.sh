@@ -74,6 +74,8 @@ fi
 # Barra, widgets, tema y fondo (Noctalia fusiona los *.toml de ~/.config/noctalia/; zz- se carga al final).
 backup_and_copy "$REPO_DIR/config/noctalia/zz-settings.toml" "$HOME/.config/noctalia/zz-settings.toml"
 sed -i "s|/home/kyu/|$HOME/|g" "$HOME/.config/noctalia/zz-settings.toml"
+# Cambios de interfaz (barra Utilities, widgets de plugins): se carga despues de zz-settings.
+backup_and_copy "$REPO_DIR/config/noctalia/zz-ui.toml" "$HOME/.config/noctalia/zz-ui.toml"
 
 backup_and_copy "$REPO_DIR/config/environment.d/10-path.conf" "$HOME/.config/environment.d/10-path.conf"
 
