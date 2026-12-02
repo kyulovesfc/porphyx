@@ -1,9 +1,6 @@
 *.bak.*
 *.bak
-*.bak.*
 config/foot/themes/
-
-# El state de Noctalia lo reescribe el daemon; no se versiona.
 
 # ISO: artefactos de build
 iso/work/
