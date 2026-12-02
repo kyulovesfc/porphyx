@@ -26,6 +26,10 @@ BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROO
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
 CFG=/tmp/porphyx-archinstall.json
 LOGF=/tmp/porphyx-installer.log
+STATE=/tmp/porphyx-installer.state
+DESK_DONE=0; APPS_DONE=0
+save_state() { ( umask 077; declare -p SYS_LANG KEYMAP TZONE DISK DISK_SIZE LAYOUT SWAP BOOT PLY PLY_ARCH PX_HOSTNAME PX_USERNAME ROOT_MODE SUDO SHELL_CHOICE SEL DE_LIST DESK_DONE APPS_DONE > "$STATE" 2>/dev/null ); }
+if [ -r "$STATE" ]; then . "$STATE" 2>/dev/null || true; fi
 
 ask_pass() {
   local a b
@@ -66,8 +70,8 @@ step_language() {
 
 step_keyboard() {
   local out k; local -a km=() items=()
-  out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "Console and login keyboard layout" 17 66 4 \
-    la-latin1 "Latin American" us "US English" es "Spanish (Spain)" other "Choose from the full list...") || return 1
+  out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "Console and login keyboard layout" 19 66 6 \
+    la-latin1 "Latin American" us "US English" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
   if [ "$out" = other ]; then
     mapfile -t km < <(localectl list-keymaps 2>/dev/null)
     for k in "${km[@]}"; do items+=("$k" ""); done
@@ -101,7 +105,7 @@ step_disk() {
     items+=("$name" "$size ${model:-disk}")
   done < <(lsblk -dnpo NAME,SIZE -e 7,11)
   [ "${#items[@]}" -gt 0 ] || { msg "Disk" "No installable disks found." 8 50; die "no disks"; }
-  out=$(wt --title "Disk" --menu "Select the disk to ERASE and install on" 16 70 6 "${items[@]}") || return 1
+  out=$(wt --title "Disk" --default-item "$DISK" --menu "Select the disk to ERASE and install on" 16 70 6 "${items[@]}") || return 1
   DISK="$out"; DISK_SIZE=$(lsblk -dno SIZE "$DISK" | xargs)
   out=$(wt --title "Disk layout" --default-item "$LAYOUT" --menu "Layout for $DISK (UEFI/GPT, 1 GiB EFI partition mounted at /boot)" 14 80 2 \
     btrfs "btrfs with subvolumes @ @home @log @pkg @.snapshots (recommended)" \
@@ -113,6 +117,7 @@ step_disk() {
 
 step_boot() {
   local out k v grub_v="" sysd_v=""; local -a bl=() ply=() items=()
+  local was_boot="${BOOT:-}" prev_ply="${PLY:-none}"
   whiptail --backtitle "$BT" --title "Boot" --infobox "Loading boot options..." 6 40
   while IFS='|' read -r k v; do
     case "$k" in BL) bl+=("$v") ;; PLY) ply+=("$v") ;; esac
@@ -141,14 +146,14 @@ PYBL
   BOOT="$out"
   PLY=""; PLY_ARCH=""
   if [ "${#ply[@]}" -gt 0 ]; then
-    local t base_ply="${ply[0]}"
+    local t base_ply="${ply[0]}" dflt=porphyx; if [ -n "$was_boot" ]; then dflt="$prev_ply"; fi
     for k in "${ply[@]}"; do if [ "$k" = bgrt ]; then base_ply=bgrt; fi; done
     items=(porphyx "Black screen: no text on boot or shutdown (recommended)" none "No boot splash")
     for t in bgrt fade-in; do
       for k in "${ply[@]}"; do if [ "$k" = "$t" ]; then items+=("$k" "Plymouth theme: $k"); fi; done
     done
     for k in "${ply[@]}"; do case "$k" in bgrt|fade-in) ;; *) items+=("$k" "Plymouth theme: $k") ;; esac; done
-    out=$(wt --title "Boot splash" --default-item porphyx --menu "Plymouth boot splash" 15 74 6 "${items[@]}") || return 1
+    out=$(wt --title "Boot splash" --default-item "$dflt" --menu "Plymouth boot splash" 15 74 6 "${items[@]}") || return 1
     if [ "$out" != none ]; then PLY="$out"; PLY_ARCH="$out"; fi
     if [ "$out" = porphyx ]; then PLY_ARCH="$base_ply"; fi
   fi
@@ -192,7 +197,10 @@ step_user() {
 step_desktops() {
   unset PORPHYX_DESKTOP
   . "$HERE/select-desktop.sh"
+  if [ "$DESK_DONE" = 1 ]; then PORPHYX_PRESEL_DESKTOP="${DE_LIST[*]:-none}"; fi
   select_desktop >/dev/null
+  unset PORPHYX_PRESEL_DESKTOP
+  DESK_DONE=1
   if [ "${#DE_LIST[@]}" -eq 0 ]; then msg "Desktop" "No desktop? Alrighty..." 7 40; fi
   return 0
 }
@@ -200,7 +208,11 @@ step_desktops() {
 step_apps() {
   unset PORPHYX_APPS
   . "$HERE/select-apps.sh"
+  if [ "$APPS_DONE" = 1 ]; then PORPHYX_PRESEL_SET=1; PORPHYX_PRESEL_APPS="${SEL[*]:-}"; fi
+  SEL=()
   select_apps >/dev/null
+  unset PORPHYX_PRESEL_SET PORPHYX_PRESEL_APPS
+  APPS_DONE=1
   return 0
 }
 
@@ -377,6 +389,7 @@ STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boo
 i=0
 while [ "$i" -lt "${#STEPS[@]}" ]; do
   if "${STEPS[$i]}"; then
+    save_state
     i=$((i + 1))
   elif [ "$i" -le 1 ]; then
     if yn "Quit" "Quit the installer?" 8 50; then clear; exit 1; fi

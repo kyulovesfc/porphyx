@@ -14,6 +14,12 @@ select_desktop() {
   done < "$conf"
 
   ord=(umbriel labwc)
+  if [ -n "${PORPHYX_PRESEL_DESKTOP:-}" ]; then
+    ord=()
+    for id in $PORPHYX_PRESEL_DESKTOP; do
+      if [ -n "${N[$id]:-}" ]; then ord+=("$id"); fi
+    done
+  fi
   if [ -n "${PORPHYX_DESKTOP:-}" ]; then
     read -ra req <<< "${PORPHYX_DESKTOP//,/ }"
     ord=()

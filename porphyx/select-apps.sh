@@ -18,9 +18,16 @@ select_apps() {
     items[$cat]+="$pkg|$desc|$def"$'\n'
   done < "$conf"
 
+  _is_on() {
+    if [ "${PORPHYX_PRESEL_SET:-0}" = 1 ]; then
+      case " ${PORPHYX_PRESEL_APPS:-} " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+    fi
+    [ "$2" = 1 ]
+  }
+
   _cat_defaults() {
     while IFS='|' read -r pkg desc def; do
-      if [ -n "$pkg" ] && [ "$def" = 1 ]; then SEL+=("$pkg"); fi
+      if [ -n "$pkg" ] && _is_on "$pkg" "$def"; then SEL+=("$pkg"); fi
     done <<< "${items[$1]}"
     return 0
   }
@@ -51,7 +58,7 @@ select_apps() {
       tagmap[$tag]="$pkg"; n=$((n + 1))
       [ "${#tag}" -gt "$tagmax" ] && tagmax=${#tag}
       [ "${#desc}" -gt "$descmax" ] && descmax=${#desc}
-      if [ "$def" = 1 ]; then list+=("$tag" "$desc" ON); else list+=("$tag" "$desc" OFF); fi
+      if _is_on "$pkg" "$def"; then list+=("$tag" "$desc" ON); else list+=("$tag" "$desc" OFF); fi
     done <<< "${items[$cat]}"
     w=$((tagmax + descmax + 16)); [ "$w" -lt 60 ] && w=60; [ "$w" -gt $((cols - 4)) ] && w=$((cols - 4))
     lh=$n; [ "$lh" -gt 15 ] && lh=15
