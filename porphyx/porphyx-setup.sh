@@ -63,6 +63,9 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
 fi
 sudo pacman -Syu --needed --noconfirm --ask 4 base-devel git less xdg-utils desktop-file-utils "${PKGS[@]}" "${SEL[@]}" "${DE_PKGS[@]}"
 sudo systemctl enable --now fstrim.timer paccache.timer || echo "WARNING: could not enable the timers" >&2
+# KYU-KEYD-SIGTERM: keyd exits with 15 on SIGTERM; without this it shows as failed at shutdown
+sudo install -Dm644 "$REPO/keyd/10-porphyx-sigterm.conf" /etc/systemd/system/keyd.service.d/10-porphyx-sigterm.conf
+sudo systemctl daemon-reload
 
 echo "== Umbriel (prebuilt [porphyx] repo; if it fails, built from AUR) =="
 if ! grep -q '^\[porphyx\]' /etc/pacman.conf; then
