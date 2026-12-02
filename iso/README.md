@@ -2,7 +2,7 @@
 
 ISO de Arch (archiso) con el instalador TUI `porphyx-install` (`opt/porphyx/porphyx-installer`, whiptail con la paleta de Porphyx).
 archinstall solo actua como motor (`--silent`) para la base; despues `porphyx-stage` corre `porphyx setup` dentro del sistema
-instalado: escritorios (Umbriel/Labwc + Noctalia, GNOME, KDE), apps y noctalia-greeter. Requiere internet y UEFI.
+instalado: escritorios (Umbriel y Labwc + Noctalia), apps y noctalia-greeter. Requiere internet y UEFI.
 
 | Archivo | Que es |
 |---|---|

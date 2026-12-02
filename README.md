@@ -40,7 +40,7 @@ porphyx setup
 
 It installs the desktops and apps you picked in phase 1, deploys the dotfiles and sets up greetd. It asks for sudo once. Reboot and pick a session in the Noctalia greeter.
 
-Optional variables: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE`, `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs), `PORPHYX_DESKTOP="labwc gnome"` (or `none`), `PORPHYX_APPS`, `PORPHYX_DEFAULTS=1` (skip the menus) and `PORPHYX_RESELECT=1` (choose again instead of using the saved selection).
+Optional variables: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE`, `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs), `PORPHYX_DESKTOP="umbriel labwc"` (or `none`), `PORPHYX_APPS`, `PORPHYX_DEFAULTS=1` (skip the menus) and `PORPHYX_RESELECT=1` (choose again instead of using the saved selection).
 
 ### On an existing Arch install
 
@@ -56,7 +56,7 @@ bash ~/porphyx/porphyx/porphyx-setup.sh
 | Layer | Component |
 |---|---|
 | Base | Arch Linux, `linux` kernel, bootloader of your choice, btrfs or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
-| Desktops | Umbriel (default) and Labwc, both with Noctalia; GNOME and KDE Plasma as vanilla options. Several can be installed side by side |
+| Desktops | Umbriel and Labwc, both with Noctalia and both preselected. They can be installed side by side |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter |
 | Files | Luciole, Papirus icons |

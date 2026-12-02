@@ -2,7 +2,7 @@
 # 1 = main session (login default), the rest are installed as extra sessions.
 # Sets: DE_LIST (ordered ids), DE_CHOICE (main id), DE_PKGS, DE_DM_SERVICE (main desktop's login manager; empty = noctalia-greeter),
 #       DE_NOCT_FIRST (first of umbriel/labwc, empty if none), DE_HAS_UMBRIEL (0/1).
-# Non-interactive: PORPHYX_DESKTOP="labwc gnome" (or comma separated; first = main).
+# Non-interactive: PORPHYX_DESKTOP="umbriel labwc" (or comma separated; first = main).
 select_desktop() {
   local conf="$HERE/desktops.conf" id name pkgs dm dms out interactive=1 pos i n h last
   local -A N=() K=() M=() S=()
@@ -13,7 +13,7 @@ select_desktop() {
     ids+=("$id"); N[$id]=$name; K[$id]=$pkgs; M[$id]=$dm; S[$id]=$dms
   done < "$conf"
 
-  ord=(umbriel)
+  ord=(umbriel labwc)
   if [ -n "${PORPHYX_DESKTOP:-}" ]; then
     read -ra req <<< "${PORPHYX_DESKTOP//,/ }"
     ord=()
