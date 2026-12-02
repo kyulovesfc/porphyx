@@ -1,0 +1,59 @@
+# Ajustes hechos desde la UI de Noctalia. Se instalan en ~/.local/state/noctalia/settings.toml (tiene prioridad sobre ~/.config/noctalia/*.toml).
+# Sin lockscreen (lo genera install.sh por pantalla) ni fondo por monitor.
+config_version = 20
+
+[bar.Utilities]
+enabled = true
+start = [
+    "spacer_3",
+    "network",
+    "spacer_3",
+    "bluetooth",
+    "spacer_3",
+    "volume",
+    "spacer_3",
+    "input_volume",
+    "spacer_3",
+    "brightness",
+    "spacer_3",
+    "notifications",
+    "spacer_3",
+    "clipboard",
+    "spacer_3"
+]
+
+[bar.default]
+capsule_radius = "auto"
+radius = 80
+radius_bottom_left = 80
+radius_bottom_right = 80
+radius_top_left = 80
+radius_top_right = 80
+start = [ "spacer_1", "workspaces", "spacer_1", "media", "spacer_1" ]
+
+[plugins]
+enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "notoxus/media-island", "noctalia/world_clock" ]
+
+[shell]
+time_format = "{:%-I:%M:%S%p}"
+
+    [shell.launcher]
+    app_grid = true
+
+[theme.templates]
+community_ids = [ "zen-browser", "vscode", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
+
+[wallpaper.default]
+path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"
+
+[wallpaper.last]
+path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"
+
+[widget.clock]
+format = "{:%-I: %M: %S %p}"
+
+[widget.workspaces]
+capsule_border_width = 0.0
+scale = 1.25
+show_tooltip = false
+style = "focus_hint"
