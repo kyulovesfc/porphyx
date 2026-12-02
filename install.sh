@@ -76,6 +76,8 @@ backup_and_copy "$REPO_DIR/config/noctalia/zz-settings.toml" "$HOME/.config/noct
 sed -i "s|/home/kyu/|$HOME/|g" "$HOME/.config/noctalia/zz-settings.toml"
 # Cambios de interfaz (barra Utilities, widgets de plugins): se carga despues de zz-settings.
 backup_and_copy "$REPO_DIR/config/noctalia/zz-ui.toml" "$HOME/.config/noctalia/zz-ui.toml"
+# Cambios de interfaz (barra Utilities, widgets de plugins): se carga despues de zz-settings.
+backup_and_copy "$REPO_DIR/config/noctalia/zz-ui.toml" "$HOME/.config/noctalia/zz-ui.toml"
 
 backup_and_copy "$REPO_DIR/config/environment.d/10-path.conf" "$HOME/.config/environment.d/10-path.conf"
 
