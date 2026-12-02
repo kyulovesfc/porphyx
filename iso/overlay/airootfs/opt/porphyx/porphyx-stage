@@ -4,6 +4,8 @@
 set -uo pipefail
 U="${1:-}"
 ROOT="${PX_ROOT:-/mnt}"
+# The ISO records the commit it was built from; the stage installs exactly that code
+COMMIT="$(cat "$(dirname "$(readlink -f "$0")")/porphyx-commit" 2>/dev/null || true)"
 REPO_URL="${PORPHYX_REPO_URL:-https://github.com/kyulovesfc/porphyx}"
 [ -n "$U" ] || { echo "usage: porphyx-stage <username>" >&2; exit 2; }
 [ -d "$ROOT/home/$U" ] || { echo "ERROR: $ROOT/home/$U does not exist" >&2; exit 2; }
@@ -24,8 +26,8 @@ echo "== porphyx setup inside the new system (user $U)"
 setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
   HOME="/home/$U" USER="$U" LOGNAME="$U" SHELL=/bin/bash \
   PATH=/usr/local/bin:/usr/bin:/usr/bin/vendor_perl \
-  PORPHYX_ASSUME_YES=1 PORPHYX_NET_OK=1 REPO_URL="$REPO_URL" \
-  bash -c 'export XDG_RUNTIME_DIR="/tmp/xdg-run-$USER"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; cd "$HOME" && { if [ -d porphyx/.git ]; then git -C porphyx pull -q --ff-only || true; else git clone --depth 1 "$REPO_URL" porphyx; fi; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
+  PORPHYX_ASSUME_YES=1 PORPHYX_NET_OK=1 REPO_URL="$REPO_URL" PORPHYX_COMMIT="$COMMIT" \
+  bash -c 'export XDG_RUNTIME_DIR="/tmp/xdg-run-$USER"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; cd "$HOME" && { if [ -d porphyx/.git ]; then git -C porphyx pull -q --ff-only || true; else git clone --depth 1 "$REPO_URL" porphyx && if [ -n "${PORPHYX_COMMIT:-}" ]; then (git -C porphyx fetch -q --depth 1 origin "$PORPHYX_COMMIT" && git -C porphyx reset -q --hard FETCH_HEAD) || echo "WARNING: could not pin the repo to $PORPHYX_COMMIT, using main" >&2; fi; fi; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
 rc=$?
 rm -rf "$ROOT/home/$U/.cache/porphyx/aur"
 

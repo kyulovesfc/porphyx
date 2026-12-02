@@ -369,6 +369,8 @@ do_install() {
       done
     done
   fi
+  echo "== System snapshots"
+  bash "$PX/porphyx-snapshots" /mnt >>"$LOGF" 2>&1 || echo "WARNING: could not set up system snapshots" >&2
   if [ -f /mnt/etc/default/grub ]; then
     sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Porphyx"/' /mnt/etc/default/grub
     arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOGF" 2>&1 || echo "WARNING: could not regenerate grub.cfg" >&2

@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# porphyx-snapshots - sets up system snapshots (Timeshift + grub-btrfs) in the freshly installed system.
+# Usage: porphyx-snapshots [root]   (default /mnt). Only acts on btrfs + GRUB; otherwise it does nothing.
+set -uo pipefail
+ROOT="${1:-/mnt}"
+[ "$(findmnt -no FSTYPE "$ROOT" 2>/dev/null)" = btrfs ] || { echo "Snapshots: root is not btrfs, skipped"; exit 0; }
+[ -f "$ROOT/etc/default/grub" ] || { echo "Snapshots: GRUB is not used, skipped"; exit 0; }
+UUID="$(findmnt -no UUID "$ROOT")"
+[ -n "$UUID" ] || { echo "ERROR: root UUID not found" >&2; exit 1; }
+arch-chroot "$ROOT" pacman -Sy --needed --noconfirm timeshift grub-btrfs inotify-tools || { echo "ERROR: could not install the snapshot packages" >&2; exit 1; }
+
+mkdir -p "$ROOT/etc/timeshift" "$ROOT/var/lib/porphyx" "$ROOT/usr/local/bin" "$ROOT/etc/systemd/system/grub-btrfsd.service.d"
+cat > "$ROOT/etc/timeshift/timeshift.json" <<EOF1
+{
+  "backup_device_uuid" : "$UUID",
+  "parent_device_uuid" : "",
+  "do_first_run" : "false",
+  "btrfs_mode" : "true",
+  "include_btrfs_home_for_backup" : "false",
+  "include_btrfs_home_for_restore" : "false",
+  "stop_cron_emails" : "true",
+  "schedule_monthly" : "false",
+  "schedule_weekly" : "false",
+  "schedule_daily" : "false",
+  "schedule_hourly" : "false",
+  "schedule_boot" : "false",
+  "count_monthly" : "1",
+  "count_weekly" : "2",
+  "count_daily" : "3",
+  "count_hourly" : "0",
+  "count_boot" : "0",
+  "date_format" : "%Y-%m-%d %H:%M:%S",
+  "exclude" : [],
+  "exclude-apps" : []
+}
+EOF1
+
+cat > "$ROOT/usr/local/bin/porphyx-snapshot" <<'EOF2'
+#!/usr/bin/env bash
+# porphyx-snapshot <clean|daily|weekly|monthly> - creates a system snapshot with a readable name and prunes old ones
+set -u
+case "${1:-}" in
+  clean)   tag=O; label="Clean install";  keep=0 ;;
+  daily)   tag=D; label="Daily backup";   keep=3 ;;
+  weekly)  tag=W; label="Weekly backup";  keep=2 ;;
+  monthly) tag=M; label="Monthly backup"; keep=1 ;;
+  *) echo "usage: porphyx-snapshot clean|daily|weekly|monthly" >&2; exit 2 ;;
+esac
+timeshift --create --scripted --tags "$tag" --comments "$label" || exit 1
+[ "$keep" -gt 0 ] || exit 0
+timeshift --list --scripted 2>/dev/null | awk -v t="$tag" '
+  match($0, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) {
+    n = substr($0, RSTART, RLENGTH); split(substr($0, RSTART + RLENGTH), f, " ")
+    if (f[1] == t) print n }' | sort | head -n -"$keep" | while read -r n; do
+  timeshift --delete --scripted --snapshot "$n"
+done
+exit 0
+EOF2
+chmod 755 "$ROOT/usr/local/bin/porphyx-snapshot"
+
+# First boot: one snapshot called "Clean install", taken once
+touch "$ROOT/var/lib/porphyx/needs-clean-snapshot"
+cat > "$ROOT/etc/systemd/system/porphyx-snapshot-clean.service" <<'EOF3'
+[Unit]
+Description=Porphyx snapshot of the clean installation (first boot only)
+ConditionPathExists=/var/lib/porphyx/needs-clean-snapshot
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/porphyx-snapshot clean
+ExecStartPost=/usr/bin/rm -f /var/lib/porphyx/needs-clean-snapshot
+
+[Install]
+WantedBy=multi-user.target
+EOF3
+
+# Daily (keeps 3), weekly (keeps 2), monthly (keeps 1); Persistent=true runs a missed one at next boot
+for k in daily weekly monthly; do
+  cat > "$ROOT/etc/systemd/system/porphyx-snapshot-$k.service" <<EOF4
+[Unit]
+Description=Porphyx $k system snapshot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/porphyx-snapshot $k
+Nice=19
+IOSchedulingClass=idle
+EOF4
+  cat > "$ROOT/etc/systemd/system/porphyx-snapshot-$k.timer" <<EOF5
+[Unit]
+Description=Porphyx $k system snapshot
+
+[Timer]
+OnCalendar=$k
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target
+EOF5
+done
+
+# GRUB menu entries for Timeshift snapshots
+cat > "$ROOT/etc/systemd/system/grub-btrfsd.service.d/porphyx.conf" <<'EOF6'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/grub-btrfsd --syslog --timeshift-auto
+EOF6
+
+arch-chroot "$ROOT" systemctl enable grub-btrfsd.service porphyx-snapshot-clean.service \
+  porphyx-snapshot-daily.timer porphyx-snapshot-weekly.timer porphyx-snapshot-monthly.timer || exit 1
+echo "Snapshots: configured (Clean install on first boot; daily 3, weekly 2, monthly 1)"
