@@ -15,6 +15,15 @@ sudo install -Dm644 "$(dirname "$0")/config.toml" /etc/greetd/config.toml
 echo "Corriendo setup del sistema para noctalia-greeter..."
 sudo /usr/share/noctalia-greeter/setup_greeter_system.sh
 
+echo "Apariencia del greeter (sin logo, fondo con blur)..."
+GT=/var/lib/noctalia-greeter/greeter.toml
+FR="$(dirname "$0")/greeter-appearance.toml"
+if [ ! -f "$GT" ]; then
+  sudo install -Dm644 "$FR" "$GT"
+elif ! grep -qF "[appearance.wallpaper]" "$GT"; then
+  { echo; cat "$FR"; } | sudo tee -a "$GT" >/dev/null
+fi
+
 echo "Keyring: desbloqueo con la contrasena de login (PAM de greetd)..."
 if ! grep -q pam_gnome_keyring /etc/pam.d/greetd; then
   sudo cp -a /etc/pam.d/greetd /etc/pam.d/greetd.bak

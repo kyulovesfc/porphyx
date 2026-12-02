@@ -1,0 +1,11 @@
+# Porphyx: apariencia del greeter (sin logo, fondo con blur). Se anade a
+# /var/lib/noctalia-greeter/greeter.toml (declarativo; Sync y la UI no lo tocan)
+# solo si ese archivo no define ya [appearance.wallpaper].
+
+[appearance]
+hide_logo = true
+
+[appearance.wallpaper]
+path = "/var/lib/noctalia-greeter/wallpaper.png"
+fill_mode = "crop"
+blur = 0.5
