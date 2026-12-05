@@ -55,7 +55,7 @@ bash ~/porphyx/porphyx/porphyx-setup.sh
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, `linux` kernel, bootloader of your choice, btrfs or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
+| Base | Arch Linux, Porphyx EAC kernel (default, CachyOS EAC build) plus `linux-lts` and `linux`, bootloader of your choice, btrfs or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
 | Desktops | Umbriel and Labwc, both with Noctalia and both preselected. They can be installed side by side |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter |
@@ -65,7 +65,7 @@ bash ~/porphyx/porphyx/porphyx-setup.sh
 | Packages | Shelly: pacman, AUR and Flatpak manager |
 | Extras | flatpak, cava, cmatrix, lavat, tty-clock, playerctl |
 
-Umbriel, Luciole, lavat, oh-my-zsh and powerlevel10k come precompiled from the `[porphyx]` pacman repo (unsigned, GitHub release `repo`), so `porphyx setup` compiles nothing. Only Zen Browser and Shelly come from the AUR (prebuilt binaries), and the AUR is also the fallback if the repo is unreachable.
+Umbriel, powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`). Flatseal, Spotify, LibreOffice and `linux-lts` come from the official repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
 
 ## Keybindings
 

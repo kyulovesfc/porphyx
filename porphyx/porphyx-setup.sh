@@ -61,23 +61,37 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
   grep -q '^\[multilib\]' /etc/pacman.conf || { echo "ERROR: could not enable multilib" >&2; exit 1; }
 fi
+# KYU-REPOS: [porphyx] (Luciole, lavat, ArtCraft) and [cachyos] (Umbriel, Zen, Shelly) must exist before the first install
+if grep -q '^\[cachyos\]' /etc/pacman.conf && grep -q '^\[porphyx\]' /etc/pacman.conf && [ -r /etc/pacman.d/cachyos-mirrorlist ]; then :; else
+  sudo bash "$HERE/cachyos-repo.sh" || echo "WARNING: could not add the [porphyx]/[cachyos] repos, their packages will be skipped" >&2
+fi
+sudo pacman -Sy >/dev/null 2>&1 || true
+_ok=()
+for _p in "${SEL[@]}"; do
+  if pacman -Si "$_p" >/dev/null 2>&1 || pacman -Sg "$_p" >/dev/null 2>&1; then _ok+=("$_p"); else echo "WARNING: $_p is not in any repo, skipped" >&2; fi
+done
+SEL=("${_ok[@]}")
 sudo pacman -Syu --needed --noconfirm --ask 4 base-devel git less xdg-utils desktop-file-utils "${PKGS[@]}" "${SEL[@]}" "${DE_PKGS[@]}"
 sudo systemctl enable --now fstrim.timer paccache.timer || echo "WARNING: could not enable the timers" >&2
 # KYU-KEYD-SIGTERM: keyd exits with 15 on SIGTERM; without this it shows as failed at shutdown
 sudo install -Dm644 "$REPO/keyd/10-porphyx-sigterm.conf" /etc/systemd/system/keyd.service.d/10-porphyx-sigterm.conf
 sudo systemctl daemon-reload
 
-echo "== Umbriel (prebuilt [porphyx] repo; if it fails, built from AUR) =="
+echo "== Umbriel (prebuilt [cachyos] repo; if it fails, umbriel-git is built from AUR) =="
 if ! grep -q '^\[porphyx\]' /etc/pacman.conf; then
   printf '\n[porphyx]\nSigLevel = Optional TrustAll\nServer = https://github.com/kyulovesfc/porphyx/releases/download/repo\n' | sudo tee -a /etc/pacman.conf >/dev/null
 fi
-if [ "$DE_HAS_UMBRIEL" = 1 ] && ! sudo pacman -Sy --needed --noconfirm umbriel-git xdg-desktop-portal-umbriel-git; then
-  echo "WARNING: prebuilt repo not available, building from AUR" >&2
+if [ "$DE_HAS_UMBRIEL" = 1 ] && pacman -T umbriel xdg-desktop-portal-umbriel >/dev/null 2>&1; then
+  echo "umbriel already installed, skipping."
+elif [ "$DE_HAS_UMBRIEL" = 1 ] && sudo pacman -Sy --needed --noconfirm umbriel xdg-desktop-portal-umbriel; then
+  :
+elif [ "$DE_HAS_UMBRIEL" = 1 ]; then
+  echo "WARNING: [cachyos] not available, building umbriel-git from AUR" >&2
   bash "$HERE/aur-install.sh" xdg-desktop-portal-umbriel-git || die "xdg-desktop-portal-umbriel-git not installed; umbriel-git needs it"
   bash "$HERE/aur-install.sh" umbriel-git || die "umbriel-git not installed; there is no session without it"
 fi
 if [ "$NOCT" = 1 ]; then
-  sudo pacman -S --needed --noconfirm luciole-git lavat oh-my-zsh-git zsh-theme-powerlevel10k-git || echo "WARNING: luciole-git/lavat are not in the prebuilt repo, trying AUR" >&2
+  sudo pacman -S --needed --noconfirm luciole-git lavat oh-my-zsh-git zsh-theme-powerlevel10k || echo "WARNING: luciole-git/lavat are not in the prebuilt repo, trying AUR" >&2
 fi
 echo "== Flatpak (user) =="
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "WARNING: could not add flathub" >&2
@@ -86,6 +100,8 @@ for a in "${SEL_FLAT[@]}"; do
 done
 echo "== AUR: rest =="
 for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock luciole-git heroic-games-launcher-bin pear-desktop-bin; do
+  # the prebuilt powerlevel10k from [cachyos] already provides what the -git package would build
+  if [ "$p" = zsh-theme-powerlevel10k-git ] && pacman -T zsh-theme-powerlevel10k >/dev/null 2>&1; then continue; fi
   if [ "$NOCT" != 1 ]; then
     case "$p" in oh-my-zsh-git|zsh-theme-powerlevel10k-git|lavat|tty-clock|luciole-git) continue ;; esac
   fi

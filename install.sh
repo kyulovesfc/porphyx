@@ -142,7 +142,7 @@ else
 fi
 # KYU-ZSH-VENDOR
 # Se despliega la copia vendorizada del repo
-# (necesita oh-my-zsh-git y zsh-theme-powerlevel10k-git, del repo local porphyx).
+# (necesita oh-my-zsh-git y zsh-theme-powerlevel10k, de los repos [porphyx] y [cachyos]).
 if [ -f /usr/share/cachyos-zsh-config/cachyos-config.zsh ]; then
   echo "cachyos-config.zsh already present, skipping."
 else
@@ -204,8 +204,8 @@ case " $PORPHYX_SESSIONS " in *" umbriel "*) HAS_UMBRIEL=1 ;; esac
 case " $PORPHYX_SESSIONS " in *" labwc "*) HAS_LABWC=1 ;; esac
 if [ "$HAS_UMBRIEL" = 1 ]; then
 echo "== Umbriel (main compositor) =="
-for pkg in umbriel-git xdg-desktop-portal-umbriel-git; do
-  if pacman -Qi "$pkg" &>/dev/null; then
+for pkg in umbriel xdg-desktop-portal-umbriel; do
+  if pacman -T "$pkg" >/dev/null 2>&1; then
     echo "$pkg already installed, skipping."
   else
     need_paru; paru -S --needed --noconfirm --skipreview "$pkg"

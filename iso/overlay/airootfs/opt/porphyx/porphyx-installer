@@ -355,6 +355,9 @@ do_install() {
   if [ -f /mnt/etc/makepkg.conf ]; then
     sed -i '/^OPTIONS=/ s/ debug / !debug /' /mnt/etc/makepkg.conf
   fi
+  echo "== Kernels (Porphyx EAC and linux-lts) =="
+  bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the EAC/LTS kernels were not fully set up (see $LOGF)" >&2; fi
   # KYU-FINAL-EARLY: boot splash and GRUB branding run before the desktop stage, so a failed stage cannot skip them
   if [ "$PLY" = porphyx ] && [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
     cp -r /usr/share/plymouth/themes/porphyx /mnt/usr/share/plymouth/themes/

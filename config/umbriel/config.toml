@@ -127,7 +127,7 @@ action = "overview-open"
 "Mod+Shift+W" = { action = "window-modify-primary-extent -0.02", repeat = true }
 "Mod+L" = { action = "window-modify-secondary-extent +0.02", repeat = true }
 "Mod+Shift+L" = { action = "window-modify-secondary-extent -0.02", repeat = true }
-"Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling master stacking", repeat = false }
+"Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
 "Mod+Shift+Z" = "window-toggle-scratchpad term"

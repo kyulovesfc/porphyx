@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# porphyx-kernels - repos and kernels of the freshly installed system: CachyOS EAC kernel (default) and linux-lts (safe entry).
+# Usage: porphyx-kernels [root]   (default /mnt). Only acts on systemd-boot; it never stops the install, it reports and returns 1.
+set -uo pipefail
+ROOT="${1:-/mnt}"
+PX="${PX_DIR:-/opt/porphyx}"
+SYSFS="${PORPHYX_SYSFS:-/sys/bus/pci/devices}"
+ENTRIES="$ROOT/boot/loader/entries"
+LOADER="$ROOT/boot/loader/loader.conf"
+EAC_TITLE="Porphyx Linux"
+# what Easy Anti-Cheat checks in the measured kernel command line (see the linux-cachyos-eac PKGBUILD)
+EAC_OPTS="lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
+warn() { echo "WARNING: $*" >&2; }
+skip() { echo "Kernels: $*, skipped"; exit 0; }
+ch() { arch-chroot "$ROOT" "$@" </dev/null; }
+
+[ -d "$ENTRIES" ] || skip "systemd-boot is not used"
+[ -f "$ROOT/etc/pacman.conf" ] || skip "no pacman.conf in $ROOT"
+
+# display controllers by PCI vendor (same detection as gpu-config.py)
+has_gpu() {
+  local d cls ven
+  for d in "$SYSFS"/*; do
+    cls="$(cat "$d/class" 2>/dev/null)"; ven="$(cat "$d/vendor" 2>/dev/null)"
+    case "$cls" in 0x03*) if [ "${ven,,}" = "$1" ]; then return 0; fi ;; esac
+  done
+  return 1
+}
+NV=0; AMD=0
+if has_gpu 0x10de; then NV=1; fi
+if has_gpu 0x1002; then AMD=1; fi
+RC=0
+
+# 1. Initramfs without the kms hook on AMD + NVIDIA laptops: kms adds every DRM driver, including nouveau and its
+#    firmware (150 MiB per image). amdgpu loads early for the screen; the NVIDIA driver loads later from the root fs.
+DROPIN=0
+CONF="$ROOT/etc/mkinitcpio.conf"
+if [ "$NV" = 1 ] && [ "$AMD" = 1 ] && [ -f "$CONF" ] && [ -e "$ROOT/etc/mkinitcpio.conf.d/porphyx.conf" ]; then
+  echo "Initramfs: drop-in already present"
+elif [ "$NV" = 1 ] && [ "$AMD" = 1 ] && [ -f "$CONF" ]; then
+  hooks="$( . "$CONF" 2>/dev/null; printf '%s' "${HOOKS[*]:-}" )"
+  mods="$( . "$CONF" 2>/dev/null; printf '%s' "${MODULES[*]:-}" )"
+  case " $hooks " in
+    *" kms "*)
+      hooks="$(printf ' %s ' "$hooks" | sed 's/ kms / /; s/^ *//; s/ *$//')"
+      case " $mods " in *" amdgpu "*) ;; *) mods="$(printf '%s amdgpu' "$mods" | sed 's/^ *//')" ;; esac
+      mkdir -p "$ROOT/etc/mkinitcpio.conf.d"
+      printf '# Porphyx: no kms hook (it adds every DRM driver, nouveau included); amdgpu loads early for the display\nMODULES=(%s)\nHOOKS=(%s)\n' "$mods" "$hooks" > "$ROOT/etc/mkinitcpio.conf.d/porphyx.conf"
+      DROPIN=1
+      echo "Initramfs: light drop-in written (no kms hook, amdgpu early)"
+      ;;
+    *) echo "Initramfs: no kms hook in mkinitcpio.conf, nothing to drop" ;;
+  esac
+fi
+
+# 2. Repos: [porphyx] and [cachyos] (key, keyring and mirrorlist), same script as "porphyx setup"
+REPO_OK=0
+if [ -f "$PX/cachyos-repo.sh" ] && curl -fsI --max-time 20 https://mirror.cachyos.org/repo/x86_64/cachyos/ >/dev/null 2>&1; then
+  echo "== Repos: [porphyx] and [cachyos]"
+  install -Dm755 "$PX/cachyos-repo.sh" "$ROOT/root/.porphyx-cachyos-repo.sh"
+  if ch bash /root/.porphyx-cachyos-repo.sh; then REPO_OK=1; else warn "the CachyOS repo could not be set up"; fi
+  rm -f "$ROOT/root/.porphyx-cachyos-repo.sh"
+else
+  warn "mirror.cachyos.org is not reachable (or cachyos-repo.sh is missing): the EAC kernel is not installed"
+fi
+
+# 3. Kernels. linux-lts comes from the official repos; the EAC kernel and its NVIDIA module from [cachyos]
+LTS_PKGS=(linux-lts)
+if [ "$NV" = 1 ]; then LTS_PKGS+=(nvidia-open-lts); fi
+echo "== linux-lts"
+if ch pacman -Syu --needed --noconfirm "${LTS_PKGS[@]}"; then :; else RC=1; warn "linux-lts was not installed"; fi
+
+EAC_PKG_OK=0; EAC_MOD_OK=1
+if [ "$REPO_OK" = 1 ]; then
+  echo "== CachyOS EAC kernel"
+  if ch pacman -S --needed --noconfirm linux-cachyos-eac cachyos-eac-signing-key; then
+    EAC_PKG_OK=1
+    if [ "$NV" = 1 ]; then
+      # CachyOS builds this module against an exact nvidia-utils version: it can fail while Arch is one version ahead
+      if ch pacman -S --needed --noconfirm linux-cachyos-eac-nvidia-open; then :; else
+        EAC_MOD_OK=0; RC=1
+        warn "linux-cachyos-eac-nvidia-open was not installed (nvidia-utils version mismatch?): the EAC kernel will not be the default"
+      fi
+    fi
+  else
+    RC=1; warn "the CachyOS EAC kernel was not installed"
+  fi
+else
+  RC=1
+fi
+
+# the initramfs of the Arch kernel was built before the drop-in existed
+if [ "$DROPIN" = 1 ]; then ch mkinitcpio -p linux || warn "could not rebuild the linux initramfs"; fi
+
+# 4. Boot entries: copies of the archinstall entry for each kernel, with a sort key; EAC gets its command line
+MAKE_EAC=0; MAKE_LTS=0
+if [ -f "$ROOT/boot/vmlinuz-linux-cachyos-eac" ] && [ -f "$ROOT/boot/initramfs-linux-cachyos-eac.img" ]; then MAKE_EAC=1; fi
+if [ -f "$ROOT/boot/vmlinuz-linux-lts" ] && [ -f "$ROOT/boot/initramfs-linux-lts.img" ]; then MAKE_LTS=1; fi
+SET_DEFAULT=0
+if [ "$MAKE_EAC" = 1 ] && [ "$EAC_MOD_OK" = 1 ]; then SET_DEFAULT=1; fi
+echo "== Boot entries"
+EAC_TITLE="$EAC_TITLE" EAC_OPTS="$EAC_OPTS" MAKE_EAC="$MAKE_EAC" MAKE_LTS="$MAKE_LTS" SET_DEFAULT="$SET_DEFAULT" \
+python3 - "$ENTRIES" "$LOADER" <<'PYEOF'
+import glob, os, re, sys
+
+ent, loader = sys.argv[1], sys.argv[2]
+env = os.environ
+OWN = ("cachyos-eac.conf", "linux-lts.conf")
+files = sorted(f for f in glob.glob(os.path.join(ent, "*.conf")) if os.path.basename(f) not in OWN)
+base = [f for f in files if f.endswith("_linux.conf")]
+if not base:
+    print("no linux entry from archinstall found: entries left as they are")
+    sys.exit(0)
+src = base[-1]
+lines = open(src).read().splitlines()
+
+
+def sortkey(lines, value):
+    out, done = [], False
+    for l in lines:
+        if re.match(r"^sort-key\s", l):
+            continue
+        out.append(l)
+        if re.match(r"^title\s", l) and not done:
+            out.append("sort-key " + value)
+            done = True
+    return out
+
+
+def variant(lines, pkg, title, extra, key):
+    out, changed = [], False
+    for l in lines:
+        m = re.match(r"^(\S+)(\s+)(.*)$", l)
+        if not m or l.startswith("#"):
+            continue
+        k, sp, v = m.groups()
+        if k == "linux" and v == "/vmlinuz-linux":
+            out.append(k + sp + "/vmlinuz-" + pkg)
+            changed = True
+        elif k == "initrd" and v == "/initramfs-linux.img":
+            out.append(k + sp + "/initramfs-" + pkg + ".img")
+        elif k == "options":
+            toks = v.split()
+            out.append(k + sp + " ".join(toks + [t for t in extra if t not in toks]))
+        elif k == "title":
+            out.append(k + sp + title)
+        else:
+            out.append(l)
+    if not changed:
+        return None
+    return ["# Created by: porphyx-kernels"] + sortkey(out, key)
+
+
+def write(name, body):
+    with open(os.path.join(ent, name), "w") as fh:
+        fh.write("\n".join(body) + "\n")
+    print("entry:", name)
+
+
+# the EAC kernel is the default one and carries the plain name; the Arch kernel entry gets its kernel in the title
+base_lines = []
+for l in lines:
+    m = re.match(r"^(title\s+)(.*)$", l)
+    if m and not m.group(2).endswith("(linux)"):
+        l = m.group(1) + re.sub(r"\s*\(linux\)$", "", m.group(2)) + " (linux)"
+    base_lines.append(l)
+with open(src, "w") as fh:
+    fh.write("\n".join(sortkey(base_lines, "20-linux")) + "\n")
+bad = False
+wrote_eac = False
+if env["MAKE_EAC"] == "1":
+    body = variant(lines, "linux-cachyos-eac", env["EAC_TITLE"], env["EAC_OPTS"].split(), "10-eac")
+    if body:
+        write("cachyos-eac.conf", body)
+        wrote_eac = True
+    else:
+        print("WARNING: unexpected archinstall entry format, no EAC entry")
+        bad = True
+if env["MAKE_LTS"] == "1":
+    title = None
+    for l in lines:
+        m = re.match(r"^title\s+(.*)$", l)
+        if m:
+            title = m.group(1)
+    title = re.sub(r"\s*\(linux\)$", "", title or "Porphyx Linux") + " (linux-lts)"
+    body = variant(lines, "linux-lts", title, [], "30-lts")
+    if body:
+        write("linux-lts.conf", body)
+    else:
+        print("WARNING: unexpected archinstall entry format, no LTS entry")
+        bad = True
+if env["SET_DEFAULT"] == "1" and wrote_eac:
+    txt = open(loader).read() if os.path.exists(loader) else ""
+    if re.search(r"^default\s", txt, re.M):
+        txt = re.sub(r"^default\s.*$", "default cachyos-eac.conf", txt, flags=re.M)
+    else:
+        txt = "default cachyos-eac.conf\n" + txt
+    with open(loader, "w") as fh:
+        fh.write(txt if txt.endswith("\n") else txt + "\n")
+    print("default entry: cachyos-eac.conf")
+sys.exit(1 if bad else 0)
+PYEOF
+if [ "$?" -ne 0 ]; then RC=1; warn "could not write the boot entries"; fi
+
+echo "== Result"
+for e in "$ENTRIES"/*.conf; do
+  [ -f "$e" ] || continue
+  printf '  %-34s %s\n' "$(basename "$e")" "$(sed -n 's/^title[[:space:]]*//p' "$e" | head -n 1)"
+done
+if [ -f "$LOADER" ]; then grep '^default' "$LOADER" | sed 's/^/  loader.conf: /'; fi
+df -h "$ROOT/boot" 2>/dev/null | tail -n 1 | sed 's/^/  ESP: /'
+if [ "$MAKE_EAC" = 1 ]; then
+  echo "EAC: Easy Anti-Cheat also needs Secure Boot with the CachyOS EAC CA enrolled (manual step, Setup Mode). Without it the kernel still boots."
+fi
+exit "$RC"
