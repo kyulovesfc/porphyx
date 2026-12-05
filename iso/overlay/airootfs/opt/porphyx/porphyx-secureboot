@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# porphyx-secureboot - enroll the Secure Boot keys with sbctl.
+# Enrolls the Porphyx keys, the Microsoft keys (GPU option ROMs need them) and, when present, the CachyOS EAC CA (so the EAC kernel boots).
+# The firmware must be in Setup Mode first: in the BIOS, clear or delete the Secure Boot keys.
+# Usage: sudo porphyx-secureboot [--check] [--yes]
+set -uo pipefail
+[[ $EUID -eq 0 ]] || exec sudo -E "$0" "$@"
+EFIVARS="${PX_EFIVARS:-/sys/firmware/efi/efivars}"
+BOOT="${PX_BOOT:-/boot}"
+SB="${PX_SBCTL:-/var/lib/sbctl}"
+GUID=8be4df61-93ca-11d2-aa0d-00e098032b8c
+CHECK=0; YES=0
+for a in "$@"; do
+  case "$a" in
+    --check) CHECK=1 ;;
+    --yes) YES=1 ;;
+    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+    *) echo "ERROR: unknown option $a" >&2; exit 2 ;;
+  esac
+done
+die() { echo "ERROR: $*" >&2; exit 1; }
+efivar() {  # prints 1 or 0; fails when the variable does not exist
+  local f="$EFIVARS/$1-$GUID"
+  [[ -r "$f" ]] || return 1
+  od -An -tu1 -j4 -N1 "$f" | tr -d ' \n'
+}
+command -v sbctl >/dev/null || die "sbctl is not installed"
+[[ -d "$EFIVARS" ]] || die "the system did not boot in UEFI mode"
+SETUP=$(efivar SetupMode) || die "this firmware has no Secure Boot support (no SetupMode variable)"
+SBON=$(efivar SecureBoot || echo 0)
+echo "Setup Mode:  $([[ $SETUP == 1 ]] && echo enabled || echo disabled)"
+echo "Secure Boot: $([[ $SBON == 1 ]] && echo enabled || echo disabled)"
+if [[ $SETUP != 1 ]]; then
+  if [[ $SBON == 1 ]]; then
+    echo "The keys are already enrolled and Secure Boot is active. Nothing to do."
+  else
+    echo "The keys are already enrolled but Secure Boot is off: turn it on in the BIOS."
+  fi
+  echo "To enroll again, clear the Secure Boot keys in the BIOS (Setup Mode) and run this command again."
+  exit 0
+fi
+if [[ $CHECK == 1 ]]; then
+  echo "Setup Mode is on: run 'sudo porphyx-secureboot' to enroll the keys."
+  exit 0
+fi
+[[ -d "$SB/keys/db" ]] || { echo "Creating the sbctl keys..."; sbctl create-keys || die "could not create the keys"; }
+# Enrolling while a boot file is unsigned would leave the machine unbootable, so refuse
+BAD=$(sbctl verify 2>&1 | grep '^✗' | grep -v 'vmlinuz-linux-cachyos-eac' || true)
+if [[ -n "$BAD" ]]; then
+  echo "$BAD" >&2
+  die "these boot files are not signed with your keys and would stop booting; run 'sbctl sign -s <file>' on them and try again"
+fi
+ARGS=(-m)
+if compgen -G "$SB/keys/custom/db/*" >/dev/null; then
+  ARGS+=(-c)
+elif [[ -f "$BOOT/vmlinuz-linux-cachyos-eac" ]]; then
+  die "the CachyOS EAC kernel is installed but its CA certificate is missing (package cachyos-eac-signing-key); it would not boot"
+fi
+if [[ $YES != 1 ]]; then
+  echo
+  echo "About to enroll: the Porphyx keys, the Microsoft keys$([[ " ${ARGS[*]} " == *" -c "* ]] && echo ' and the CachyOS EAC CA')."
+  read -r -p "Continue? [y/N] " ans
+  [[ "$ans" =~ ^[yYsS]$ ]] || { echo "Cancelled."; exit 1; }
+fi
+sbctl enroll-keys "${ARGS[@]}" || die "could not enroll the keys (see the message above)"
+echo
+echo "Done. Reboot and, if Secure Boot is not active, turn it on in the BIOS."
+echo "Check afterwards with: sudo porphyx-secureboot --check"

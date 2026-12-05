@@ -16,6 +16,10 @@ class Plugin:
         if netsrc.exists():
             shutil.copy2(netsrc, bindir / "porphyx-network")
             (bindir / "porphyx-network").chmod(0o755)
+        sbsrc = SRC / "porphyx-secureboot"
+        if sbsrc.exists():
+            shutil.copy2(sbsrc, bindir / "porphyx-secureboot")
+            (bindir / "porphyx-secureboot").chmod(0o755)
         (target / "etc").mkdir(parents=True, exist_ok=True)
         issue = Path("/etc/issue")
         if issue.exists():
