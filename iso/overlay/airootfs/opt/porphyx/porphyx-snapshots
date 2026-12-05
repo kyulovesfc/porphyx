@@ -1,113 +1,124 @@
 #!/usr/bin/env bash
-# porphyx-snapshots - sets up system snapshots (Timeshift + grub-btrfs) in the freshly installed system.
-# Usage: porphyx-snapshots [root]   (default /mnt). Only acts on btrfs + GRUB; otherwise it does nothing.
+# porphyx-snapshots - snapper en el sistema recien instalado (btrfs + systemd-boot).
+# Usage: porphyx-snapshots [root]   (default /mnt). Otherwise it does nothing.
 set -uo pipefail
 ROOT="${1:-/mnt}"
-[ "$(findmnt -no FSTYPE "$ROOT" 2>/dev/null)" = btrfs ] || { echo "Snapshots: root is not btrfs, skipped"; exit 0; }
-[ -f "$ROOT/etc/default/grub" ] || { echo "Snapshots: GRUB is not used, skipped"; exit 0; }
-UUID="$(findmnt -no UUID "$ROOT")"
-[ -n "$UUID" ] || { echo "ERROR: root UUID not found" >&2; exit 1; }
-arch-chroot "$ROOT" pacman -Sy --needed --noconfirm timeshift grub-btrfs inotify-tools || { echo "ERROR: could not install the snapshot packages" >&2; exit 1; }
+PX="${PX_DIR:-/opt/porphyx}"
+ch() { arch-chroot "$ROOT" "$@" </dev/null; }
+skip() { echo "Snapshots: $*, skipped"; exit 0; }
+fail() { echo "ERROR: $*" >&2; exit 1; }
 
-mkdir -p "$ROOT/etc/timeshift" "$ROOT/var/lib/porphyx" "$ROOT/usr/local/bin" "$ROOT/etc/systemd/system/grub-btrfsd.service.d"
-cat > "$ROOT/etc/timeshift/timeshift.json" <<EOF1
-{
-  "backup_device_uuid" : "$UUID",
-  "parent_device_uuid" : "",
-  "do_first_run" : "false",
-  "btrfs_mode" : "true",
-  "include_btrfs_home_for_backup" : "false",
-  "include_btrfs_home_for_restore" : "false",
-  "stop_cron_emails" : "true",
-  "schedule_monthly" : "false",
-  "schedule_weekly" : "false",
-  "schedule_daily" : "false",
-  "schedule_hourly" : "false",
-  "schedule_boot" : "false",
-  "count_monthly" : "1",
-  "count_weekly" : "2",
-  "count_daily" : "3",
-  "count_hourly" : "0",
-  "count_boot" : "0",
-  "date_format" : "%Y-%m-%d %H:%M:%S",
-  "exclude" : [],
-  "exclude-apps" : []
-}
-EOF1
+[ "$(findmnt -no FSTYPE "$ROOT" 2>/dev/null)" = btrfs ] || skip "root is not btrfs"
+[ -d "$ROOT/boot/loader/entries" ] || skip "systemd-boot is not used"
+SRC="$(findmnt -no SOURCE "$ROOT/.snapshots" 2>/dev/null)"
+DEV="${SRC%%\[*}"
+[ -n "$DEV" ] || fail "/.snapshots is not mounted (the @.snapshots subvolume is expected there)"
+UUID="$(findmnt -no UUID "$ROOT" 2>/dev/null)"
+[ -n "$UUID" ] || fail "root UUID not found"
+MNT_OPTS="subvol=@.snapshots,compress=zstd,noatime"
+remount() { mkdir -p "$ROOT/.snapshots"; mount -o "$MNT_OPTS" "$DEV" "$ROOT/.snapshots"; }
 
-cat > "$ROOT/usr/local/bin/porphyx-snapshot" <<'EOF2'
-#!/usr/bin/env bash
-# porphyx-snapshot <clean|daily|weekly|monthly> - creates a system snapshot with a readable name and prunes old ones
-set -u
-case "${1:-}" in
-  clean)   tag=O; label="Clean install";  keep=0 ;;
-  daily)   tag=D; label="Daily backup";   keep=3 ;;
-  weekly)  tag=W; label="Weekly backup";  keep=2 ;;
-  monthly) tag=M; label="Monthly backup"; keep=1 ;;
-  *) echo "usage: porphyx-snapshot clean|daily|weekly|monthly" >&2; exit 2 ;;
+echo "== snapper"
+ch pacman -Sy --needed --noconfirm snapper || fail "could not install snapper"
+
+# ArchWiki recipe: snapper creates a nested .snapshots; swap it for the @.snapshots subvolume
+if [ -e "$ROOT/etc/snapper/configs/root" ]; then
+  echo "Snapshots: root config already present"
+else
+  umount "$ROOT/.snapshots" || fail "could not unmount /.snapshots"
+  rmdir "$ROOT/.snapshots" || { remount; fail "could not remove the /.snapshots mount point"; }
+  if ch snapper --no-dbus -c root create-config /; then :; else remount; fail "snapper create-config failed"; fi
+  btrfs subvolume delete "$ROOT/.snapshots" >/dev/null || { remount; fail "could not delete the nested .snapshots subvolume"; }
+  remount || fail "could not mount @.snapshots again"
+fi
+if grep -qE '^[^#]*[[:space:]]/\.snapshots[[:space:]]' "$ROOT/etc/fstab" 2>/dev/null; then :; else
+  printf 'UUID=%s /.snapshots btrfs %s 0 0\n' "$UUID" "$MNT_OPTS" >> "$ROOT/etc/fstab"
+fi
+chmod 750 "$ROOT/.snapshots"
+ch snapper --no-dbus -c root set-config TIMELINE_CREATE=yes TIMELINE_CLEANUP=yes TIMELINE_LIMIT_HOURLY=0 \
+  TIMELINE_LIMIT_DAILY=3 TIMELINE_LIMIT_WEEKLY=1 TIMELINE_LIMIT_MONTHLY=1 TIMELINE_LIMIT_YEARLY=0 \
+  TIMELINE_MIN_AGE=3600 NUMBER_LIMIT=50 NUMBER_LIMIT_IMPORTANT=10 || fail "snapper set-config failed"
+
+# overlay hook: lets a read-only snapshot boot as a writable overlay (same hook as grub-btrfs, which is not installed)
+install -Dm644 "$PX/snapshot-overlay/hook" "$ROOT/etc/initcpio/hooks/porphyx-snapshot-overlay" || fail "overlay hook missing"
+install -Dm644 "$PX/snapshot-overlay/install" "$ROOT/etc/initcpio/install/porphyx-snapshot-overlay" || fail "overlay hook missing"
+CONF="$ROOT/etc/mkinitcpio.conf"; DROP="$ROOT/etc/mkinitcpio.conf.d/porphyx.conf"
+SRCF="$CONF"
+if [ -f "$DROP" ] && grep -q '^HOOKS=' "$DROP"; then SRCF="$DROP"; fi
+hooks="$( . "$SRCF" 2>/dev/null; printf '%s' "${HOOKS[*]:-}" )"
+[ -n "$hooks" ] || fail "no HOOKS found in $SRCF"
+case " $hooks " in *" systemd "*) echo "WARNING: systemd-based initramfs: the overlay hook does not run there, snapshot entries will not boot" >&2 ;; esac
+case " $hooks " in
+  *" porphyx-snapshot-overlay "*) echo "Initramfs: overlay hook already in HOOKS" ;;
+  *)
+    new="$hooks porphyx-snapshot-overlay"
+    mkdir -p "$ROOT/etc/mkinitcpio.conf.d"
+    if [ -f "$DROP" ] && grep -q '^HOOKS=' "$DROP"; then
+      sed -i "s/^HOOKS=.*/HOOKS=($new)/" "$DROP"
+    else
+      printf '# Porphyx: hook to boot read-only snapshots as an overlay\nHOOKS=(%s)\n' "$new" >> "$DROP"
+    fi
+    grep -q 'porphyx-snapshot-overlay' "$DROP" || fail "could not write the HOOKS drop-in"
+    ch mkinitcpio -P || echo "WARNING: could not rebuild the initramfs" >&2
+    ;;
 esac
-timeshift --create --scripted --tags "$tag" --comments "$label" || exit 1
-[ "$keep" -gt 0 ] || exit 0
-timeshift --list --scripted 2>/dev/null | awk -v t="$tag" '
-  match($0, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) {
-    n = substr($0, RSTART, RLENGTH); split(substr($0, RSTART + RLENGTH), f, " ")
-    if (f[1] == t) print n }' | sort | head -n -"$keep" | while read -r n; do
-  timeshift --delete --scripted --snapshot "$n"
-done
-exit 0
-EOF2
-chmod 755 "$ROOT/usr/local/bin/porphyx-snapshot"
 
-# First boot: one snapshot called "Clean install", taken once
-touch "$ROOT/var/lib/porphyx/needs-clean-snapshot"
-cat > "$ROOT/etc/systemd/system/porphyx-snapshot-clean.service" <<'EOF3'
+# boot entries for snapshots
+install -Dm755 "$PX/porphyx-snapshot-entries" "$ROOT/usr/local/bin/porphyx-snapshot-entries" || fail "porphyx-snapshot-entries missing"
+mkdir -p "$ROOT/var/lib/porphyx" "$ROOT/etc/pacman.d/hooks" "$ROOT/etc/systemd/system"
+cat > "$ROOT/etc/systemd/system/porphyx-snapshot-entries.service" <<'EOF1'
 [Unit]
-Description=Porphyx snapshot of the clean installation (first boot only)
-ConditionPathExists=/var/lib/porphyx/needs-clean-snapshot
-After=local-fs.target
+Description=Porphyx boot entries for system snapshots
+RequiresMountsFor=/.snapshots /boot
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/porphyx-snapshot clean
+ExecStartPre=/usr/bin/sleep 5
+ExecStart=/usr/local/bin/porphyx-snapshot-entries
+Nice=19
+EOF1
+cat > "$ROOT/etc/systemd/system/porphyx-snapshot-entries.path" <<'EOF2'
+[Unit]
+Description=Watch /.snapshots for new or removed snapshots
+
+[Path]
+PathChanged=/.snapshots
+
+[Install]
+WantedBy=multi-user.target
+EOF2
+cat > "$ROOT/etc/pacman.d/hooks/95-porphyx-snapshot-entries.hook" <<'EOF3'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = linux
+Target = linux-lts
+Target = linux-cachyos-eac
+
+[Action]
+Description = Refreshing Porphyx snapshot boot entries...
+When = PostTransaction
+Exec = /usr/bin/bash -c '/usr/local/bin/porphyx-snapshot-entries || true'
+EOF3
+
+# first boot: one snapshot called "Clean install", taken once, never cleaned up automatically
+touch "$ROOT/var/lib/porphyx/needs-clean-snapshot"
+cat > "$ROOT/etc/systemd/system/porphyx-snapshot-clean.service" <<'EOF4'
+[Unit]
+Description=Porphyx snapshot of the clean installation (first boot only)
+ConditionPathExists=/var/lib/porphyx/needs-clean-snapshot
+RequiresMountsFor=/.snapshots
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/snapper --no-dbus -c root create --description "Clean install"
 ExecStartPost=/usr/bin/rm -f /var/lib/porphyx/needs-clean-snapshot
 
 [Install]
 WantedBy=multi-user.target
-EOF3
-
-# Daily (keeps 3), weekly (keeps 2), monthly (keeps 1); Persistent=true runs a missed one at next boot
-for k in daily weekly monthly; do
-  cat > "$ROOT/etc/systemd/system/porphyx-snapshot-$k.service" <<EOF4
-[Unit]
-Description=Porphyx $k system snapshot
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/porphyx-snapshot $k
-Nice=19
-IOSchedulingClass=idle
 EOF4
-  cat > "$ROOT/etc/systemd/system/porphyx-snapshot-$k.timer" <<EOF5
-[Unit]
-Description=Porphyx $k system snapshot
 
-[Timer]
-OnCalendar=$k
-Persistent=true
-RandomizedDelaySec=30min
-
-[Install]
-WantedBy=timers.target
-EOF5
-done
-
-# GRUB menu entries for Timeshift snapshots
-cat > "$ROOT/etc/systemd/system/grub-btrfsd.service.d/porphyx.conf" <<'EOF6'
-[Service]
-ExecStart=
-ExecStart=/usr/bin/grub-btrfsd --syslog --timeshift-auto
-EOF6
-
-arch-chroot "$ROOT" systemctl enable grub-btrfsd.service porphyx-snapshot-clean.service \
-  porphyx-snapshot-daily.timer porphyx-snapshot-weekly.timer porphyx-snapshot-monthly.timer || exit 1
-echo "Snapshots: configured (Clean install on first boot; daily 3, weekly 2, monthly 1)"
+ch systemctl enable snapper-timeline.timer snapper-cleanup.timer porphyx-snapshot-clean.service porphyx-snapshot-entries.path || fail "could not enable the snapshot units"
+echo "Snapshots: snapper configured (Clean install on first boot; timeline daily 3, weekly 1, monthly 1)"

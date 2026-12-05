@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+# porphyx-snapshot-entries - systemd-boot entries for the latest snapper snapshots (read-only root + overlay hook).
+# Runs inside the installed system as root. PX_ROOT redirects it to another root (tests only).
+import fnmatch, glob, os, re, shutil, subprocess, sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+ROOT = os.environ.get("PX_ROOT", "/")
+MAX = int(os.environ.get("PX_SNAP_MAX", "6"))
+MIN_FREE = 150 * 1024 * 1024
+
+
+def P(rel):
+    return os.path.join(ROOT, rel)
+
+
+BOOT = P("boot")
+ENT = P("boot/loader/entries")
+LOADER = P("boot/loader/loader.conf")
+SNAPS = P(".snapshots")
+STORE = os.path.join(BOOT, "porphyx-snap")
+PREFIX = "porphyx-snap-"
+MASK = "systemd.mask=systemd-remount-fs.service"
+
+
+def log(msg):
+    print("snapshot-entries: " + msg)
+
+
+def kv(lines, key):
+    for l in lines:
+        m = re.match(r"^" + key + r"\s+(.*)$", l)
+        if m:
+            return m.group(1).strip()
+    return None
+
+
+def pick_default():
+    pat = None
+    if os.path.exists(LOADER):
+        for l in open(LOADER):
+            m = re.match(r"^default\s+(\S+)", l)
+            if m:
+                pat = m.group(1)
+    names = sorted(os.path.basename(f) for f in glob.glob(ENT + "/*.conf")
+                   if not os.path.basename(f).startswith(PREFIX))
+    if pat:
+        for n in names:
+            if fnmatch.fnmatch(n, pat) or fnmatch.fnmatch(n[:-5], pat):
+                return os.path.join(ENT, n)
+    return os.path.join(ENT, names[0]) if names else None
+
+
+def kver(root, pkg):
+    found = []
+    for f in sorted(glob.glob(os.path.join(root, "usr/lib/modules/*/pkgbase"))):
+        try:
+            if open(f).read().strip() == pkg:
+                found.append(os.path.basename(os.path.dirname(f)))
+        except OSError:
+            pass
+    return found[-1] if found else None
+
+
+def snaplist():
+    out = []
+    for d in glob.glob(SNAPS + "/*"):
+        n = os.path.basename(d)
+        if not n.isdigit():
+            continue
+        info = os.path.join(d, "info.xml")
+        if not (os.path.isfile(info) and os.path.isdir(os.path.join(d, "snapshot"))):
+            continue
+        try:
+            r = ET.parse(info).getroot()
+            out.append((int(n), r.findtext("date") or "", (r.findtext("description") or "").strip(),
+                        r.findtext("type") or ""))
+        except ET.ParseError:
+            continue
+    out.sort(reverse=True)
+    return out[:MAX]
+
+
+def label(desc, typ):
+    if desc == "timeline":
+        return "Timeline"
+    return desc or typ.capitalize() or "Snapshot"
+
+
+def when(date):
+    try:
+        t = datetime.strptime(date, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).astimezone()
+        return t.strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return date
+
+
+def sign_needed(pkg):
+    return (not pkg == "linux-cachyos-eac" and shutil.which("sbctl") is not None
+            and os.path.isdir(P("var/lib/sbctl/keys/db")))
+
+
+def build(sroot, pkg, ver, dst):
+    k = os.path.join(dst, "vmlinuz")
+    r = os.path.join(dst, "initramfs.img")
+    if os.path.isfile(k) and os.path.isfile(r):
+        return True
+    src = os.path.join(sroot, "usr/lib/modules", ver, "vmlinuz")
+    if not os.path.isfile(src):
+        log("no kernel image in the snapshot for " + ver)
+        return False
+    if shutil.disk_usage(BOOT).free < MIN_FREE:
+        log("not enough free space in the ESP for another kernel set")
+        return False
+    os.makedirs(dst, exist_ok=True)
+    try:
+        if sign_needed(pkg):
+            subprocess.run(["sbctl", "sign", "-o", k + ".tmp", src], check=True, capture_output=True)
+        else:
+            shutil.copyfile(src, k + ".tmp")
+        subprocess.run(["mkinitcpio", "-r", sroot, "-k", ver, "-g", r + ".tmp"], check=True, capture_output=True)
+        os.replace(k + ".tmp", k)
+        os.replace(r + ".tmp", r)
+        return True
+    except (subprocess.CalledProcessError, OSError) as e:
+        err = getattr(e, "stderr", b"") or b""
+        log("could not prepare the kernel for " + ver + ": " + str(e) + " " + err.decode(errors="replace")[-300:])
+        shutil.rmtree(dst, ignore_errors=True)
+        return False
+
+
+def entry_text(tpl, n, title, pkg, lk, ri):
+    out = []
+    has_flags = False
+    for l in tpl:
+        if l.startswith("#") or not l.strip():
+            continue
+        m = re.match(r"^(\S+)(\s+)(.*)$", l)
+        if not m:
+            continue
+        k, sp, v = m.groups()
+        v = v.strip()
+        if k in ("sort-key", "version", "machine-id"):
+            continue
+        if k == "title":
+            out.append(k + sp + title)
+            out.append("sort-key 40-snap-%07d" % (1000000 - n))
+        elif k == "linux":
+            out.append(k + sp + lk)
+        elif k == "initrd":
+            out.append(k + sp + (ri if v == "/initramfs-" + pkg + ".img" else v))
+        elif k == "options":
+            toks = []
+            for t in v.split():
+                if t.startswith("rootflags="):
+                    if not re.search(r"subvol=/?@", t):
+                        return None
+                    t = re.sub(r"subvol=[^,\s]+", "subvol=@.snapshots/%d/snapshot" % n, t)
+                    has_flags = True
+                if t == MASK:
+                    continue
+                toks.append(t)
+            toks.append(MASK)
+            out.append(k + sp + " ".join(toks))
+        else:
+            out.append(l)
+    return "\n".join(out) + "\n" if has_flags else None
+
+
+def main():
+    if not os.path.isdir(ENT):
+        log("no systemd-boot entries here, nothing to do")
+        return 0
+    dflt = pick_default()
+    if not dflt:
+        log("no boot entry found")
+        return 0
+    tpl = open(dflt).read().splitlines()
+    lin = kv(tpl, "linux")
+    if not lin or not os.path.basename(lin).startswith("vmlinuz-"):
+        log("the default entry has an unexpected kernel path: " + str(lin))
+        return 0
+    pkg = os.path.basename(lin)[len("vmlinuz-"):]
+    cur = kver(ROOT, pkg)
+    live = os.path.isfile(os.path.join(BOOT, "vmlinuz-" + pkg)) and os.path.isfile(os.path.join(BOOT, "initramfs-" + pkg + ".img"))
+    wanted, dirs = set(), set()
+    for n, date, desc, typ in snaplist():
+        sroot = os.path.join(SNAPS, str(n), "snapshot")
+        ver = kver(sroot, pkg)
+        if not ver:
+            log("snapshot %d has no %s kernel, skipped" % (n, pkg))
+            continue
+        if ver == cur and live:
+            lk, ri = "/vmlinuz-" + pkg, "/initramfs-" + pkg + ".img"
+        else:
+            name = pkg + "-" + ver
+            if not build(sroot, pkg, ver, os.path.join(STORE, name)):
+                continue
+            dirs.add(name)
+            lk, ri = "/porphyx-snap/" + name + "/vmlinuz", "/porphyx-snap/" + name + "/initramfs.img"
+        title = "Snapshot #%d - %s (%s)" % (n, label(desc, typ), when(date))
+        text = entry_text(tpl, n, title, pkg, lk, ri)
+        if text is None:
+            log("the default entry has no rootflags=subvol=@ option: snapshot entries are not possible")
+            continue
+        fn = "%s%d.conf" % (PREFIX, n)
+        with open(os.path.join(ENT, fn + ".tmp"), "w") as fh:
+            fh.write(text)
+        os.replace(os.path.join(ENT, fn + ".tmp"), os.path.join(ENT, fn))
+        wanted.add(fn)
+        log("entry " + fn + " -> " + title)
+    for f in glob.glob(os.path.join(ENT, PREFIX + "*.conf")):
+        if os.path.basename(f) not in wanted:
+            os.remove(f)
+            log("removed " + os.path.basename(f))
+    if os.path.isdir(STORE):
+        for d in os.listdir(STORE):
+            if d not in dirs:
+                shutil.rmtree(os.path.join(STORE, d), ignore_errors=True)
+        if not os.listdir(STORE):
+            os.rmdir(STORE)
+    return 0
+
+
+sys.exit(main())
