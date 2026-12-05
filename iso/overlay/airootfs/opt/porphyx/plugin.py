@@ -60,4 +60,14 @@ class Plugin:
             sdest = target / "var" / "lib" / "porphyx"
             sdest.mkdir(parents=True, exist_ok=True)
             shutil.copy2(sel, sdest / "selection.env")
+        # KYU-ESP-PERMS: la ESP se monta con fmask/dmask 0077; con 0022 bootctl avisa que /boot y random-seed son legibles por todos
+        fstab = target / "etc" / "fstab"
+        if fstab.is_file():
+            out = []
+            for ln in fstab.read_text().splitlines(keepends=True):
+                f = ln.split()
+                if len(f) >= 4 and f[1] == "/boot" and f[2] == "vfat":
+                    ln = ln.replace("fmask=0022", "fmask=0077").replace("dmask=0022", "dmask=0077")
+                out.append(ln)
+            fstab.write_text("".join(out))
         return None
