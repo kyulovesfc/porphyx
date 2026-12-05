@@ -101,6 +101,25 @@ fi
 # archinstall built the linux-lts initramfs before the drop-in existed
 if [ "$DROPIN" = 1 ]; then ch mkinitcpio -p linux-lts || warn "could not rebuild the linux-lts initramfs"; fi
 
+# Secure Boot: sbctl keys and file database for the kernels signed with the user's own key. The EAC kernel is never
+# registered: CachyOS signs it, and a second signature would make Easy Anti-Cheat reject it.
+# Enrolling the keys in the firmware (Setup Mode) stays a manual step.
+echo "== Secure Boot (sbctl)"
+if ch pacman -S --needed --noconfirm sbctl; then
+  if [ -d "$ROOT/var/lib/sbctl/keys/db" ]; then :; else
+    ch sbctl create-keys || warn "the sbctl keys were not created"
+  fi
+  if [ -d "$ROOT/var/lib/sbctl/keys/db" ]; then
+    for k in linux-lts linux; do
+      if [ -f "$ROOT/boot/vmlinuz-$k" ]; then
+        ch sbctl sign -s "/boot/vmlinuz-$k" || warn "vmlinuz-$k was not registered in the sbctl database"
+      fi
+    done
+  fi
+else
+  warn "sbctl was not installed: the Arch and LTS kernels will not be signed"
+fi
+
 # 4. Boot entries: copies of the archinstall entry for each kernel, with a sort key; EAC gets its command line
 MAKE_EAC=0; MAKE_LTS=0
 if [ -f "$ROOT/boot/vmlinuz-linux-cachyos-eac" ] && [ -f "$ROOT/boot/initramfs-linux-cachyos-eac.img" ]; then MAKE_EAC=1; fi
