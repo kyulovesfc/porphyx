@@ -113,6 +113,7 @@ RequiresMountsFor=/.snapshots
 
 [Service]
 Type=oneshot
+ExecCondition=/usr/bin/findmnt -n -t btrfs /
 ExecStart=/usr/bin/snapper --no-dbus -c root create --description "Clean install"
 ExecStartPost=/usr/bin/rm -f /var/lib/porphyx/needs-clean-snapshot
 
