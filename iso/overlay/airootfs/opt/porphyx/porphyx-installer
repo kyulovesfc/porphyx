@@ -48,6 +48,10 @@ ask_pass() {
 step_welcome() {
   [ -d /sys/firmware/efi ] || { msg "UEFI required" "This system did not boot in UEFI mode. The Porphyx installer supports UEFI only." 10 62; die "UEFI boot required"; }
   bash "$PX/porphyx-network" || die "no internet"
+  if [ -r /run/porphyx/keymap ]; then
+    km_saved=$(head -1 /run/porphyx/keymap)
+    case "$km_saved" in *[!A-Za-z0-9._-]*|"") ;; *) KEYMAP="$km_saved" ;; esac
+  fi
   echo "Preparing the live keyring..."
   for _ in $(seq 1 120); do systemctl is-active --quiet pacman-init.service && break; sleep 1; done
   pacman -Sy >/dev/null 2>&1 || true
@@ -69,13 +73,15 @@ step_language() {
 }
 
 step_keyboard() {
-  local out k; local -a km=() items=()
-  out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "Console and login keyboard layout" 19 66 6 \
+  local out k def; local -a km=() items=()
+  def="$KEYMAP"
+  case "$def" in la-latin1|us|es|br-abnt2|uk) ;; *) def=other ;; esac
+  out=$(wt --title "Keyboard" --default-item "$def" --menu "Console and login keyboard layout" 19 66 6 \
     la-latin1 "Latin American" us "US English" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
   if [ "$out" = other ]; then
     mapfile -t km < <(localectl list-keymaps 2>/dev/null)
     for k in "${km[@]}"; do items+=("$k" ""); done
-    out=$(wt --title "Keyboard" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || return 1
+    out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || return 1
   fi
   loadkeys "$out" 2>/dev/null || true
   KEYMAP="$out"; return 0

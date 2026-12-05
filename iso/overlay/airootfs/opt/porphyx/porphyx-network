@@ -39,6 +39,33 @@ verify() {
   return 1
 }
 
+pick_keyboard() {
+  local cur out k def samp typed; local -a km=() items=()
+  cur=$(cat /run/porphyx/keymap 2>/dev/null)
+  [ -n "$cur" ] || cur=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | head -1)
+  [ -n "$cur" ] || cur=la-latin1
+  samp="! @ # \$ % & / ( ) = ? ' ; : _ - + * [ ] { }"
+  while :; do
+    def="$cur"
+    case "$def" in la-latin1|us|es|br-abnt2|uk) ;; *) def=other ;; esac
+    out=$(wt --title "Keyboard" --default-item "$def" --cancel-button "Quit" --menu "Keyboard layout (used for the Wi-Fi password and the installer)" 19 66 6 \
+      la-latin1 "Latin American" us "US English" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
+    if [ "$out" = other ]; then
+      items=()
+      mapfile -t km < <(localectl list-keymaps 2>/dev/null)
+      for k in "${km[@]}"; do items+=("$k" ""); done
+      out=$(wt --title "Keyboard" --default-item "$cur" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || continue
+    fi
+    if ! loadkeys "$out" 2>/dev/null; then
+      msg "Keyboard" "The layout could not be applied on this console. If you are on a real console, symbols in the Wi-Fi password may be typed wrong." 10 66
+    fi
+    cur="$out"
+    typed=$(wt --title "Keyboard test" --ok-button "Continue" --cancel-button "Change layout" --inputbox "Type these symbols and check they appear exactly as shown:\n\n  $samp\n\nContinue if they match, or change the layout." 13 66) || continue
+    mkdir -p /run/porphyx && printf '%s\n' "$out" > /run/porphyx/keymap
+    return 0
+  done
+}
+
 wifi_connect() {
   local hidden="$1" ssid="" sec="open" pw="" idx out row sig s name n=0
   local -a rows=() items=() ssids=() secs=() args=()
@@ -100,6 +127,7 @@ wired_connect() {
   verify
 }
 
+pick_keyboard || exit 1
 systemctl is-active --quiet NetworkManager 2>/dev/null || systemctl start NetworkManager >/dev/null 2>&1
 command -v nm-online >/dev/null 2>&1 && nm-online -q -t 10
 info "Network" "Checking the connection..."
