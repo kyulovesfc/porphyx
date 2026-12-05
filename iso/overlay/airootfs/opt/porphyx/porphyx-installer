@@ -122,18 +122,13 @@ step_disk() {
 }
 
 step_boot() {
-  local out k v grub_v="" sysd_v=""; local -a bl=() ply=() items=()
+  local out k ply=() items=() t base_ply dflt=porphyx
   local was_boot="${BOOT:-}" prev_ply="${PLY:-none}"
+  BOOT="Systemd-boot"
   whiptail --backtitle "$BT" --title "Boot" --infobox "Loading boot options..." 6 40
   while IFS='|' read -r k v; do
-    case "$k" in BL) bl+=("$v") ;; PLY) ply+=("$v") ;; esac
+    case "$k" in PLY) ply+=("$v") ;; esac
   done < <(python3 - <<'PYBL' 2>/dev/null
-try:
-    from archinstall.lib.models.bootloader import Bootloader
-    for b in Bootloader:
-        print("BL|" + str(b.json()))
-except Exception:
-    pass
 try:
     from archinstall.lib.models.bootloader import PlymouthTheme
     for t in PlymouthTheme:
@@ -142,17 +137,10 @@ except Exception:
     pass
 PYBL
 )
-  for k in "${bl[@]:-}"; do
-    case "${k,,}" in *grub*) grub_v="$k" ;; *systemd*) sysd_v="$k" ;; esac
-  done
-  [ -n "$sysd_v" ] || sysd_v="Systemd-boot"
-  [ -n "$grub_v" ] || grub_v="Grub"
-  out=$(wt --title "Boot loader" --default-item "${BOOT:-$grub_v}" --menu "Boot loader" 12 70 2 \
-    "$grub_v" "GRUB - themes and more options" "$sysd_v" "systemd-boot - simple and fast") || return 1
-  BOOT="$out"
   PLY=""; PLY_ARCH=""
   if [ "${#ply[@]}" -gt 0 ]; then
-    local t base_ply="${ply[0]}" dflt=porphyx; if [ -n "$was_boot" ]; then dflt="$prev_ply"; fi
+    base_ply="${ply[0]}"
+    if [ -n "$was_boot" ]; then dflt="$prev_ply"; fi
     for k in "${ply[@]}"; do if [ "$k" = bgrt ]; then base_ply=bgrt; fi; done
     items=(porphyx "Black screen: no text on boot or shutdown (recommended)" none "No boot splash")
     for t in bgrt fade-in; do
@@ -195,8 +183,7 @@ step_user() {
     msg "Administrator" "With root disabled the user needs sudo. Enabling sudo for $PX_USERNAME." 9 62
     SUDO=1
   fi
-  out=$(wt --title "Shell" --default-item "$SHELL_CHOICE" --menu "Default shell for $PX_USERNAME" 11 60 2 zsh "zsh (Porphyx default)" bash "bash") || return 1
-  SHELL_CHOICE="$out"
+  SHELL_CHOICE=zsh
   return 0
 }
 
@@ -369,9 +356,6 @@ do_install() {
     cp -r /usr/share/plymouth/themes/porphyx /mnt/usr/share/plymouth/themes/
     arch-chroot /mnt plymouth-set-default-theme -R porphyx >>"$LOGF" 2>&1 || echo "WARNING: could not set the Porphyx Plymouth theme" >&2
     for a in quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0; do
-      if [ -f /mnt/etc/default/grub ]; then
-        grep '^GRUB_CMDLINE_LINUX_DEFAULT=' /mnt/etc/default/grub | grep -qF "$a" || sed -i "/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/\"\$/ $a\"/" /mnt/etc/default/grub
-      fi
       for e in /mnt/boot/loader/entries/*.conf; do
         [ -f "$e" ] || continue
         grep -E '^options ' "$e" | grep -qF "$a" || sed -i "/^options / s/\$/ $a/" "$e"
@@ -380,10 +364,6 @@ do_install() {
   fi
   echo "== System snapshots"
   bash "$PX/porphyx-snapshots" /mnt >>"$LOGF" 2>&1 || echo "WARNING: could not set up system snapshots" >&2
-  if [ -f /mnt/etc/default/grub ]; then
-    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Porphyx"/' /mnt/etc/default/grub
-    arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg >>"$LOGF" 2>&1 || echo "WARNING: could not regenerate grub.cfg" >&2
-  fi
   echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
   bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
