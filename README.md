@@ -30,7 +30,7 @@ Porphyx installs in two phases. Both need an internet connection and offer a tex
 porphyx-install
 ```
 
-A text installer with one page per step: network, language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), bootloader and boot splash theme, host name and user, desktops and apps. A summary is shown before anything is written to disk. `archinstall` only runs underneath as the engine. Reboot when it finishes.
+A text installer with one page per step: network, language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), boot splash theme, host name and user, desktops and apps. A summary is shown before anything is written to disk. `archinstall` only runs underneath as the engine. Reboot when it finishes.
 
 **Phase 2: desktop.** Log in on the TTY with your user and run:
 
@@ -55,7 +55,7 @@ bash ~/porphyx/porphyx/porphyx-setup.sh
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, Porphyx EAC kernel (default, CachyOS EAC build) plus `linux-lts` and `linux`, bootloader of your choice, btrfs or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
+| Base | Arch Linux, Porphyx EAC kernel (default, CachyOS EAC build) plus `linux-lts` and `linux`, systemd-boot, btrfs (with automatic snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
 | Desktops | Umbriel and Labwc, both with Noctalia and both preselected. They can be installed side by side |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter |
