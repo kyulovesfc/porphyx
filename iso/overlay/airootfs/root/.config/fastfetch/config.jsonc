@@ -26,7 +26,11 @@
       "key": "OS",
       "format": "Porphyx Linux"
     },
-    "kernel",
+    {
+      "type": "command",
+      "key": "Kernel",
+      "text": "r=$(uname -r); case \"$r\" in *cachyos-eac*) echo \"Porphyx ${r%-cachyos-eac}\";; *) echo \"Linux $r\";; esac"
+    },
     "uptime",
     "shell",
     "cpu",

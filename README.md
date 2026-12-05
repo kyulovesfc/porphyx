@@ -114,7 +114,7 @@ Everything must be committed: `porphyx/porphyx` is taken from `HEAD`.
 
 ## Limitations
 
-- The base is fixed for an AMD iGPU and an NVIDIA dGPU (`mesa`, `vulkan-radeon`, `nvidia-open`).
+- The base is fixed for an AMD iGPU and an NVIDIA dGPU (`mesa`, `vulkan-radeon`, `nvidia-open-lts`).
 - UEFI only.
 - The installer has not been fully tested on real hardware yet.
 - Umbriel and Noctalia are under active development and their config schema may change.
