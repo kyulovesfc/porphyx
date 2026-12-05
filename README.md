@@ -55,7 +55,7 @@ bash ~/porphyx/porphyx/porphyx-setup.sh
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, Porphyx EAC kernel (default, CachyOS EAC build) plus `linux-lts` and `linux`, systemd-boot, btrfs (with automatic snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
+| Base | Arch Linux, Porphyx EAC kernel (default, CachyOS EAC build) plus `linux-lts` (and optionally the Arch `linux` kernel), systemd-boot, btrfs (with automatic snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
 | Desktops | Umbriel and Labwc, both with Noctalia and both preselected. They can be installed side by side |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter |

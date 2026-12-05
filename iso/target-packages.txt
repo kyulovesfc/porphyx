@@ -12,7 +12,6 @@ efibootmgr
 mesa
 vulkan-radeon
 vulkan-icd-loader
-nvidia-open
 nvidia-utils
 lib32-nvidia-utils
 nvidia-prime

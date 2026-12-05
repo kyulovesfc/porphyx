@@ -16,14 +16,14 @@ def read_list(name):
 
 pkgs = []
 for p in read_list("target-packages.txt"):
-    if p not in pkgs and p not in ("base", "linux", "linux-firmware"):
+    if p not in pkgs and p not in ("base", "linux", "linux-lts", "linux-firmware"):
         pkgs.append(p)
 
 cfg = {
     "version": "4.5",
     "archinstall-language": "Spanish",
     "hostname": "porphyx",
-    "kernels": ["linux"],
+    "kernels": ["linux-lts"],
     "ntp": True,
     "timezone": "America/Mexico_City",
     "swap": {"enabled": True, "algorithm": "zstd"},

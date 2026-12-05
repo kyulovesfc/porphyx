@@ -89,27 +89,39 @@ else
   RC=1
 fi
 
-# the initramfs of the Arch kernel was built before the drop-in existed
-if [ "$DROPIN" = 1 ]; then ch mkinitcpio -p linux || warn "could not rebuild the linux initramfs"; fi
+# optional Arch Linux kernel (chosen in the installer)
+ARCH_OK=0
+if [ "${PORPHYX_KERNEL_ARCH:-0}" = 1 ]; then
+  ARCH_PKGS=(linux)
+  if [ "$NV" = 1 ]; then ARCH_PKGS+=(nvidia-open); fi
+  echo "== Arch Linux kernel"
+  if ch pacman -S --needed --noconfirm "${ARCH_PKGS[@]}"; then ARCH_OK=1; else RC=1; warn "the Arch Linux kernel was not installed"; fi
+fi
+
+# archinstall built the linux-lts initramfs before the drop-in existed
+if [ "$DROPIN" = 1 ]; then ch mkinitcpio -p linux-lts || warn "could not rebuild the linux-lts initramfs"; fi
 
 # 4. Boot entries: copies of the archinstall entry for each kernel, with a sort key; EAC gets its command line
 MAKE_EAC=0; MAKE_LTS=0
 if [ -f "$ROOT/boot/vmlinuz-linux-cachyos-eac" ] && [ -f "$ROOT/boot/initramfs-linux-cachyos-eac.img" ]; then MAKE_EAC=1; fi
 if [ -f "$ROOT/boot/vmlinuz-linux-lts" ] && [ -f "$ROOT/boot/initramfs-linux-lts.img" ]; then MAKE_LTS=1; fi
+MAKE_ARCH=0
+if [ "$ARCH_OK" = 1 ] && [ -f "$ROOT/boot/vmlinuz-linux" ] && [ -f "$ROOT/boot/initramfs-linux.img" ]; then MAKE_ARCH=1; fi
 SET_DEFAULT=0
 if [ "$MAKE_EAC" = 1 ] && [ "$EAC_MOD_OK" = 1 ]; then SET_DEFAULT=1; fi
 echo "== Boot entries"
-EAC_TITLE="$EAC_TITLE" EAC_OPTS="$EAC_OPTS" MAKE_EAC="$MAKE_EAC" MAKE_LTS="$MAKE_LTS" SET_DEFAULT="$SET_DEFAULT" \
+EAC_TITLE="$EAC_TITLE" EAC_OPTS="$EAC_OPTS" MAKE_EAC="$MAKE_EAC" MAKE_LTS="$MAKE_LTS" MAKE_ARCH="$MAKE_ARCH" SET_DEFAULT="$SET_DEFAULT" \
 python3 - "$ENTRIES" "$LOADER" <<'PYEOF'
 import glob, os, re, sys
 
 ent, loader = sys.argv[1], sys.argv[2]
 env = os.environ
-OWN = ("cachyos-eac.conf", "linux-lts.conf")
-files = sorted(f for f in glob.glob(os.path.join(ent, "*.conf")) if os.path.basename(f) not in OWN)
-base = [f for f in files if f.endswith("_linux.conf")]
+OWN = ("cachyos-eac.conf", "linux.conf")
+files = sorted(f for f in glob.glob(os.path.join(ent, "*.conf"))
+               if os.path.basename(f) not in OWN and not os.path.basename(f).startswith("porphyx-snap-"))
+base = [f for f in files if f.endswith("_linux-lts.conf")]
 if not base:
-    print("no linux entry from archinstall found: entries left as they are")
+    print("no linux-lts entry from archinstall found: entries left as they are")
     sys.exit(0)
 src = base[-1]
 lines = open(src).read().splitlines()
@@ -127,17 +139,17 @@ def sortkey(lines, value):
     return out
 
 
-def variant(lines, pkg, title, extra, key):
+def variant(lines, frm, pkg, title, extra, key):
     out, changed = [], False
     for l in lines:
         m = re.match(r"^(\S+)(\s+)(.*)$", l)
         if not m or l.startswith("#"):
             continue
         k, sp, v = m.groups()
-        if k == "linux" and v == "/vmlinuz-linux":
+        if k == "linux" and v == "/vmlinuz-" + frm:
             out.append(k + sp + "/vmlinuz-" + pkg)
             changed = True
-        elif k == "initrd" and v == "/initramfs-linux.img":
+        elif k == "initrd" and v == "/initramfs-" + frm + ".img":
             out.append(k + sp + "/initramfs-" + pkg + ".img")
         elif k == "options":
             toks = v.split()
@@ -157,37 +169,40 @@ def write(name, body):
     print("entry:", name)
 
 
-# the EAC kernel is the default one and carries the plain name; the Arch kernel entry gets its kernel in the title
-base_lines = []
+title = "Porphyx Linux"
+for l in lines:
+    m = re.match(r"^title\s+(.*)$", l)
+    if m:
+        title = m.group(1)
+base_title = re.sub(r"\s*\(linux[^)]*\)$", "", re.sub(r"^Arch Linux", "Porphyx Linux", title))
+
+# the archinstall entry is the linux-lts one: it keeps its file and gets its kernel in the title
+lts_lines = []
 for l in lines:
     m = re.match(r"^(title\s+)(.*)$", l)
-    if m and not m.group(2).endswith("(linux)"):
-        l = m.group(1) + re.sub(r"\s*\(linux\)$", "", m.group(2)) + " (linux)"
-    base_lines.append(l)
+    if m:
+        l = m.group(1) + base_title + " (linux-lts)"
+    lts_lines.append(l)
 with open(src, "w") as fh:
-    fh.write("\n".join(sortkey(base_lines, "20-linux")) + "\n")
+    fh.write("\n".join(sortkey(lts_lines, "30-lts")) + "\n")
+print("entry:", os.path.basename(src))
+
 bad = False
 wrote_eac = False
 if env["MAKE_EAC"] == "1":
-    body = variant(lines, "linux-cachyos-eac", env["EAC_TITLE"], env["EAC_OPTS"].split(), "10-eac")
+    body = variant(lines, "linux-lts", "linux-cachyos-eac", base_title, env["EAC_OPTS"].split(), "10-eac")
     if body:
         write("cachyos-eac.conf", body)
         wrote_eac = True
     else:
         print("WARNING: unexpected archinstall entry format, no EAC entry")
         bad = True
-if env["MAKE_LTS"] == "1":
-    title = None
-    for l in lines:
-        m = re.match(r"^title\s+(.*)$", l)
-        if m:
-            title = m.group(1)
-    title = re.sub(r"\s*\(linux\)$", "", title or "Porphyx Linux") + " (linux-lts)"
-    body = variant(lines, "linux-lts", title, [], "30-lts")
+if env["MAKE_ARCH"] == "1":
+    body = variant(lines, "linux-lts", "linux", base_title + " (Arch kernel)", [], "20-linux")
     if body:
-        write("linux-lts.conf", body)
+        write("linux.conf", body)
     else:
-        print("WARNING: unexpected archinstall entry format, no LTS entry")
+        print("WARNING: unexpected archinstall entry format, no Arch kernel entry")
         bad = True
 if env["SET_DEFAULT"] == "1" and wrote_eac:
     txt = open(loader).read() if os.path.exists(loader) else ""
