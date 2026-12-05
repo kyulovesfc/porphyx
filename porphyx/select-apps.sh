@@ -9,6 +9,7 @@ select_apps() {
   SEL=()
   if [ -n "${PORPHYX_APPS+x}" ]; then
     read -ra SEL <<< "$PORPHYX_APPS"
+    case " ${SEL[*]:-} " in *" terminal-only "*) SEL=() ;; esac
     echo "Apps selected (${#SEL[@]}): ${SEL[*]:-none}"
     return 0
   fi
@@ -70,7 +71,9 @@ select_apps() {
     else
       _cat_defaults "$cat"
     fi
+    case " ${SEL[*]:-} " in *" terminal-only "*) SEL=(); break ;; esac
   done
+  case " ${SEL[*]:-} " in *" terminal-only "*) SEL=() ;; esac
   echo "Apps selected (${#SEL[@]}): ${SEL[*]:-none}"
   return 0
 }
