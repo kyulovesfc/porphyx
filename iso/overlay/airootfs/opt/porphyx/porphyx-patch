@@ -156,6 +156,69 @@ ExecStartPre=/usr/bin/sleep 1"
   fi
 fi
 
+say "Greeter: apariencia (sin logo, fondo con blur), regla polkit del sync y keyring"
+GT="$R/var/lib/noctalia-greeter/greeter.toml"
+if [ -f "$GT" ]; then
+  if grep -qE '^\[appearance\.wallpaper\]' "$GT"; then echo "  greeter.toml ya define [appearance.wallpaper]"
+  elif grep -qE '^\[appearance\]' "$GT"; then warn "greeter.toml ya tiene [appearance]: no lo toco (duplicaria la tabla); agrega hide_logo y [appearance.wallpaper] a mano"
+  else
+    GA="$(cat <<'GEOF'
+
+[appearance]
+hide_logo = true
+
+[appearance.wallpaper]
+path = "/var/lib/noctalia-greeter/wallpaper.png"
+fill_mode = "crop"
+blur = 0.5
+GEOF
+)"
+    mut cp -a "$GT" "$BK/greeter.toml"
+    add "$GT" "$GA"
+    echo "  greeter.toml: hide_logo y fondo con blur 0.5"
+  fi
+else
+  warn "no existe $GT (noctalia-greeter sin configurar): sin apariencia"
+fi
+PK="$R/etc/polkit-1/rules.d/49-noctalia-greeter-sync.rules"
+PKC="$(cat <<'PEOF'
+// porphyx: permite al usuario activo sincronizar apariencia al greeter
+// sin prompt de polkit. Acotado a la action propia de Noctalia, cuya policy
+// fija exec.path=/usr/bin/noctalia-greeter-apply-appearance.
+// Requiere shell.greeter_sync.privilege_command = "pkexec" en config.toml.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.noctalia.greeter.apply-appearance" &&
+        subject.isInGroup("wheel") &&
+        subject.local &&
+        subject.active) {
+        return polkit.Result.YES;
+    }
+});
+PEOF
+)"
+if [ "$(cat "$PK" 2>/dev/null)" = "$PKC" ]; then echo "  regla polkit ya presente"; else
+  mut mkdir -p "$(dirname "$PK")"; put "$PK" "$PKC"; mut chmod 644 "$PK"; echo "  regla polkit instalada"
+fi
+PAMF="$R/etc/pam.d/greetd"
+if [ -f "$PAMF" ]; then
+  if grep -q pam_gnome_keyring "$PAMF"; then echo "  keyring ya esta en el PAM de greetd"; else
+    mut cp -a "$PAMF" "$BK/greetd.pam"
+    add "$PAMF" "auth       optional     pam_gnome_keyring.so"
+    add "$PAMF" "session    optional     pam_gnome_keyring.so auto_start"
+    echo "  keyring agregado al PAM de greetd"
+  fi
+fi
+
+say "makepkg: sin paquetes de depuracion"
+MK="$R/etc/makepkg.conf"
+if [ -f "$MK" ] && grep -qE '^OPTIONS=.* debug ' "$MK"; then
+  mut cp -a "$MK" "$BK/makepkg.conf"
+  mut sed -i '/^OPTIONS=/ s/ debug / \x21debug /' "$MK"
+  echo "  OPTIONS ahora lleva el flag de no-debug"
+else
+  echo "  makepkg.conf ya esta bien"
+fi
+
 say "Snapshots: snapper, hook de overlay, entradas y timers"
 if [ -e "$R/etc/snapper/configs/root" ]; then
   if [ "$DRY" = 1 ] || [ -n "$R" ]; then echo "  [skip] porphyx-snapshots /"; else
@@ -175,6 +238,7 @@ for f in /boot/vmlinuz-linux /boot/vmlinuz-linux-lts /boot/EFI/BOOT/BOOTX64.EFI 
   if [ -f "$R$f" ]; then sys sbctl sign -s "$f" || warn "$f sin firmar"; fi
 done
 if [ -f "$PX/porphyx-secureboot" ]; then mut install -Dm755 "$PX/porphyx-secureboot" "$R/usr/local/bin/porphyx-secureboot"; fi
+if [ -f "$PX/porphyx-network" ]; then mut install -Dm755 "$PX/porphyx-network" "$R/usr/local/bin/porphyx-network"; fi
 
 say "Resumen"
 echo "HOOKS: $( . "$SRCF" 2>/dev/null; [ -f "$DROP" ] && . "$DROP" 2>/dev/null; printf '%s' "${HOOKS[*]:-}" )"

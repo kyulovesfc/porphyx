@@ -20,7 +20,7 @@ GT=/var/lib/noctalia-greeter/greeter.toml
 FR="$(dirname "$0")/greeter-appearance.toml"
 if [ ! -f "$GT" ]; then
   sudo install -Dm644 "$FR" "$GT"
-elif ! grep -qF "[appearance.wallpaper]" "$GT"; then
+elif ! grep -qE '^\[appearance\.wallpaper\]' "$GT"; then
   { echo; cat "$FR"; } | sudo tee -a "$GT" >/dev/null
 fi
 
