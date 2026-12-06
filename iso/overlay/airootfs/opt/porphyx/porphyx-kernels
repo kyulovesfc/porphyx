@@ -200,7 +200,7 @@ lts_lines = []
 for l in lines:
     m = re.match(r"^(title\s+)(.*)$", l)
     if m:
-        l = m.group(1) + base_title + " (linux-lts)"
+        l = m.group(1) + base_title + " (LTS kernel)"
     lts_lines.append(l)
 with open(src, "w") as fh:
     fh.write("\n".join(sortkey(lts_lines, "30-lts")) + "\n")
