@@ -45,7 +45,7 @@ if [[ $CHECK == 1 ]]; then
 fi
 [[ -d "$SB/keys/db" ]] || { echo "Creating the sbctl keys..."; sbctl create-keys || die "could not create the keys"; }
 # Enrolling while a boot file is unsigned would leave the machine unbootable, so refuse
-BAD=$(sbctl verify 2>&1 | grep '^✗' | grep -v 'vmlinuz-linux-cachyos-eac' || true)
+BAD=$(sbctl verify 2>&1 | grep '^✗' | grep -v 'cachyos-eac' || true)
 if [[ -n "$BAD" ]]; then
   echo "$BAD" >&2
   die "these boot files are not signed with your keys and would stop booting; run 'sbctl sign -s <file>' on them and try again"
