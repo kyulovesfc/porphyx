@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# porphyx-patch - aplica a un sistema ya instalado (btrfs + systemd-boot) lo que el instalador de Porphyx deja en una
+# instalacion limpia: tema de Plymouth, hooks del initramfs, snapshots con entradas de arranque, firma sbctl y permisos de la ESP.
+# No reinstala nada ni toca /home. Es idempotente.
+# Uso: sudo porphyx-patch --check   (solo muestra lo que haria)
+#      sudo porphyx-patch           (aplica)
+set -uo pipefail
+HERE="$(dirname "$(readlink -f "$0")")"
+PX="${PX_DIR:-$HERE}"
+R="${PATCH_ROOT:-}"
+DRY=0; if [ "${1:-}" = "--check" ]; then DRY=1; fi
+TS="$(date +%s)"
+BK="$R/var/lib/porphyx/backup/patch.$TS"
+SPLASH_OPTS="quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0"
+WARNS=0
+say() { echo "== $*"; }
+warn() { WARNS=$((WARNS+1)); echo "WARNING: $*" >&2; }
+fail() { echo "ERROR: $*" >&2; exit 1; }
+mut() { if [ "$DRY" = 1 ]; then echo "  [check] $*"; else "$@"; fi; }
+sys() { if [ "$DRY" = 1 ] || [ -n "$R" ]; then echo "  [skip] $*"; else "$@"; fi; }
+put() { if [ "$DRY" = 1 ]; then echo "  [check] escribir $1"; else printf '%s\n' "$2" > "$1"; fi; }
+add() { if [ "$DRY" = 1 ]; then echo "  [check] añadir a $1: $2"; else printf '%s\n' "$2" >> "$1"; fi; }
+
+if [ -z "$R" ]; then
+  [ "$(id -u)" -eq 0 ] || fail "corre con sudo"
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] || fail "la raiz no es btrfs"
+fi
+[ -d "$R/boot/loader/entries" ] || fail "systemd-boot no esta en uso (no hay /boot/loader/entries)"
+for f in hook install; do [ -f "$PX/snapshot-overlay/$f" ] || fail "falta $PX/snapshot-overlay/$f"; done
+TH_SRC="$HERE/../../usr/share/plymouth/themes/porphyx"
+if [ -f "$TH_SRC/porphyx.script" ]; then :; else TH_SRC="/usr/share/plymouth/themes/porphyx"; fi
+[ -f "$TH_SRC/porphyx.script" ] || fail "no encuentro el tema de Plymouth porphyx"
+mut mkdir -p "$BK"
+REBUILD=0
+
+say "Snapshot de seguridad"
+if [ -e "$R/etc/snapper/configs/root" ]; then
+  sys snapper --no-dbus -c root create --description "Antes del parche Porphyx" || warn "no se pudo crear el snapshot previo"
+else
+  warn "no hay config de snapper 'root': sin snapshot previo"
+fi
+
+say "ESP: permisos 0077"
+FSTAB="$R/etc/fstab"
+if awk '$2=="/boot" && $3=="vfat" && $4 ~ /fmask=0077/ && $4 ~ /dmask=0077/ {f=1} END{exit (f ? 0 : 1)}' "$FSTAB"; then
+  echo "  ya esta en 0077"
+else
+  mut cp -a "$FSTAB" "$BK/fstab"
+  mut sed -i -E '\#[[:space:]]/boot[[:space:]]+vfat# { s/fmask=[0-9]+/fmask=0077/; s/dmask=[0-9]+/dmask=0077/ }' "$FSTAB"
+  echo "  fstab corregido (aplica en el proximo arranque)"
+fi
+if [ -f "$R/boot/loader/random-seed" ]; then mut chmod 600 "$R/boot/loader/random-seed"; fi
+
+say "Paquetes"
+sys pacman -S --needed --noconfirm plymouth snapper sbctl || fail "no se instalaron los paquetes (si las bases estan viejas: sudo pacman -Syu y repite)"
+sys pacman -S --needed --noconfirm cachyos-eac-signing-key || warn "cachyos-eac-signing-key no se instalo"
+
+say "Tema de Plymouth"
+TH_DST="$R/usr/share/plymouth/themes/porphyx"
+for f in porphyx.plymouth porphyx.script; do
+  if cmp -s "$TH_SRC/$f" "$TH_DST/$f"; then :; else mut install -Dm644 "$TH_SRC/$f" "$TH_DST/$f"; REBUILD=1; fi
+done
+if [ "$(plymouth-set-default-theme 2>/dev/null)" = porphyx ]; then echo "  tema porphyx ya es el predeterminado"; else
+  sys plymouth-set-default-theme porphyx || fail "no se pudo fijar el tema"; REBUILD=1
+fi
+
+say "Initramfs: hooks plymouth y overlay de snapshots"
+mut install -Dm644 "$PX/snapshot-overlay/hook" "$R/etc/initcpio/hooks/porphyx-snapshot-overlay"
+mut install -Dm644 "$PX/snapshot-overlay/install" "$R/etc/initcpio/install/porphyx-snapshot-overlay"
+CONF="$R/etc/mkinitcpio.conf"; DROP="$R/etc/mkinitcpio.conf.d/porphyx.conf"
+SRCF="$CONF"; if [ -f "$DROP" ] && grep -q '^HOOKS=' "$DROP"; then SRCF="$DROP"; fi
+hooks="$( . "$SRCF" 2>/dev/null; printf '%s' "${HOOKS[*]:-}" )"
+[ -n "$hooks" ] || fail "no encuentro HOOKS en $SRCF"
+case " $hooks " in *" systemd "*) fail "initramfs basado en systemd: el hook de overlay no corre ahi" ;; esac
+new=""
+for h in $hooks; do
+  if [ "$h" = plymouth ]; then continue; fi
+  new="$new $h"
+  if [ "$h" = udev ]; then new="$new plymouth"; fi
+done
+case " $new " in *" plymouth "*) ;; *) fail "no hay hook udev: no se donde poner plymouth" ;; esac
+case " $new " in *" porphyx-snapshot-overlay "*) ;; *) new="$new porphyx-snapshot-overlay" ;; esac
+new="${new# }"
+HAD_DROP=0
+if [ "$new" = "$hooks" ]; then echo "  HOOKS ya completos: $hooks"; else
+  echo "  HOOKS: $hooks"; echo "      -> $new"
+  if [ -f "$DROP" ]; then HAD_DROP=1; mut cp -a "$DROP" "$BK/porphyx.conf"; fi
+  if [ -f "$DROP" ] && grep -q '^HOOKS=' "$DROP"; then
+    mut sed -i "s/^HOOKS=.*/HOOKS=($new)/" "$DROP"
+  elif [ -f "$DROP" ]; then
+    add "$DROP" "HOOKS=($new)"
+  else
+    mut mkdir -p "$R/etc/mkinitcpio.conf.d"
+    put "$DROP" "# Porphyx: plymouth y el hook de overlay para arrancar snapshots
+HOOKS=($new)"
+  fi
+  REBUILD=1
+fi
+
+rollback() {
+  warn "fallo la reconstruccion del initramfs: restaurando HOOKS"
+  if [ "$HAD_DROP" = 1 ]; then cp -a "$BK/porphyx.conf" "$DROP"; else rm -f "$DROP"; fi
+  for p in linux-cachyos-eac linux-lts; do
+    if [ -f "$R/etc/mkinitcpio.d/$p.preset" ]; then mkinitcpio -p "$p" || true; fi
+  done
+  fail "parche detenido; HOOKS restaurados"
+}
+if [ "$REBUILD" = 1 ]; then
+  say "Reconstruyendo initramfs de linux-cachyos-eac y linux-lts (el de linux queda intacto como respaldo)"
+  if [ "$DRY" = 1 ] || [ -n "$R" ]; then echo "  [skip] mkinitcpio -p linux-cachyos-eac / linux-lts"; else
+    built=0
+    for p in linux-cachyos-eac linux-lts; do
+      if [ -f "/etc/mkinitcpio.d/$p.preset" ]; then
+        if mkinitcpio -p "$p"; then built=$((built+1)); else rollback; fi
+      fi
+    done
+    [ "$built" -gt 0 ] || rollback
+    for p in linux-cachyos-eac linux-lts; do
+      if [ -f "/boot/initramfs-$p.img" ]; then
+        n="$(lsinitcpio "/boot/initramfs-$p.img" 2>/dev/null | grep -cE 'plymouth|porphyx-snapshot-overlay')"
+        echo "  $p: $n archivos de plymouth/overlay en el initramfs"
+        if [ "$n" -gt 0 ]; then :; else warn "$p: el initramfs no incluye plymouth ni overlay"; fi
+      fi
+    done
+  fi
+else
+  echo "== Initramfs: nada que reconstruir"
+fi
+
+say "Entradas de arranque: parametros del splash (la entrada de linux queda sin splash, de respaldo)"
+for e in "$R"/boot/loader/entries/*.conf; do
+  [ -f "$e" ] || continue
+  b="$(basename "$e")"
+  case "$b" in porphyx-snap-*|*_linux.conf|linux.conf) continue ;; esac
+  miss=""
+  for a in $SPLASH_OPTS; do
+    if grep -E '^options[[:space:]]' "$e" | tr ' ' '\n' | grep -qxF -- "$a"; then :; else miss="$miss $a"; fi
+  done
+  if [ -z "$miss" ]; then echo "  $b: ya tiene el splash"; else
+    mut mkdir -p "$BK/entries"; mut cp -a "$e" "$BK/entries/"
+    mut sed -i "/^options[[:space:]]/ s/\$/$miss/" "$e"
+    echo "  $b:$miss"
+  fi
+done
+
+if [ -e "$R/usr/lib/systemd/system/greetd.service" ] || [ -n "$R" ]; then
+  say "greetd: espera a plymouth"
+  GD="$R/etc/systemd/system/greetd.service.d/plymouth-race.conf"
+  GC="[Unit]
+After=plymouth-quit.service
+
+[Service]
+ExecStartPre=/usr/bin/sleep 1"
+  if [ "$(cat "$GD" 2>/dev/null)" = "$GC" ]; then echo "  drop-in ya presente"; else
+    mut mkdir -p "$(dirname "$GD")"; put "$GD" "$GC"; sys systemctl daemon-reload
+  fi
+fi
+
+say "Snapshots: snapper, hook de overlay, entradas y timers"
+if [ -e "$R/etc/snapper/configs/root" ]; then
+  if [ "$DRY" = 1 ] || [ -n "$R" ]; then echo "  [skip] porphyx-snapshots /"; else
+    PX_DIR="$PX" bash "$PX/porphyx-snapshots" / || warn "porphyx-snapshots fallo"
+    rm -f /var/lib/porphyx/needs-clean-snapshot
+    systemctl daemon-reload
+    systemctl start porphyx-snapshot-entries.path || warn "no arranco porphyx-snapshot-entries.path"
+    /usr/local/bin/porphyx-snapshot-entries || warn "porphyx-snapshot-entries fallo"
+  fi
+else
+  warn "no hay config de snapper 'root': crea la config a mano y repite"
+fi
+
+say "Secure Boot (sbctl): llaves propias y firma (el kernel EAC nunca se registra)"
+if [ -d "$R/var/lib/sbctl/keys/db" ]; then echo "  llaves ya creadas"; else sys sbctl create-keys || warn "no se crearon las llaves"; fi
+for f in /boot/vmlinuz-linux /boot/vmlinuz-linux-lts /boot/EFI/BOOT/BOOTX64.EFI /boot/EFI/systemd/systemd-bootx64.efi; do
+  if [ -f "$R$f" ]; then sys sbctl sign -s "$f" || warn "$f sin firmar"; fi
+done
+if [ -f "$PX/porphyx-secureboot" ]; then mut install -Dm755 "$PX/porphyx-secureboot" "$R/usr/local/bin/porphyx-secureboot"; fi
+
+say "Resumen"
+echo "HOOKS: $( . "$SRCF" 2>/dev/null; [ -f "$DROP" ] && . "$DROP" 2>/dev/null; printf '%s' "${HOOKS[*]:-}" )"
+for e in "$R"/boot/loader/entries/*.conf; do [ -f "$e" ] && printf '  %-40s %s\n' "$(basename "$e")" "$(sed -n 's/^title[[:space:]]*//p' "$e" | head -n 1)"; done
+if [ -z "$R" ] && [ "$DRY" = 0 ]; then
+  grep -E '^Theme' /etc/plymouth/plymouthd.conf 2>/dev/null
+  snapper --no-dbus -c root list | tail -4
+  sbctl verify 2>&1 | head -8
+fi
+echo "Falta, a mano: reiniciar. Con el firmware en Setup Mode: sudo porphyx-secureboot"
+echo "Respaldo de lo cambiado: $BK"
+if [ "$WARNS" -gt 0 ]; then echo "Terminado con $WARNS aviso(s)"; exit 1; fi
+echo "Parche listo"

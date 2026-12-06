@@ -4,7 +4,7 @@
 set -uo pipefail
 ROOT="${1:-/mnt}"
 PX="${PX_DIR:-/opt/porphyx}"
-ch() { arch-chroot "$ROOT" "$@" </dev/null; }
+ch() { if [ "$ROOT" = / ]; then "$@" </dev/null; else arch-chroot "$ROOT" "$@" </dev/null; fi; }
 skip() { echo "Snapshots: $*, skipped"; exit 0; }
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -19,7 +19,7 @@ MNT_OPTS="subvol=@.snapshots,compress=zstd,noatime"
 remount() { mkdir -p "$ROOT/.snapshots"; mount -o "$MNT_OPTS" "$DEV" "$ROOT/.snapshots"; }
 
 echo "== snapper"
-ch pacman -Sy --needed --noconfirm snapper || fail "could not install snapper"
+if [ "$ROOT" = / ]; then ch pacman -S --needed --noconfirm snapper; else ch pacman -Sy --needed --noconfirm snapper; fi || fail "could not install snapper"
 
 # ArchWiki recipe: snapper creates a nested .snapshots; swap it for the @.snapshots subvolume
 if [ -e "$ROOT/etc/snapper/configs/root" ]; then
