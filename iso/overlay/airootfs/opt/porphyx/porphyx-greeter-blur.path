@@ -1,0 +1,9 @@
+[Unit]
+Description=Porphyx: vigila el sync.toml del greeter
+
+[Path]
+PathChanged=/var/lib/noctalia-greeter/sync.toml
+Unit=porphyx-greeter-blur.service
+
+[Install]
+WantedBy=multi-user.target

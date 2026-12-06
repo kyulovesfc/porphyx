@@ -209,6 +209,24 @@ if [ -f "$PAMF" ]; then
   fi
 fi
 
+say "Greeter: blur por salida (vigilante de sync.toml)"
+GBS="$PX/porphyx-greeter-blur"
+GBD="$R/usr/local/bin/porphyx-greeter-blur"
+GBU="$R/etc/systemd/system"
+if [ ! -f "$GBS" ] || [ ! -f "$GBS.service" ] || [ ! -f "$GBS.path" ]; then
+  warn "faltan los archivos de porphyx-greeter-blur en $PX: sin blur por salida"
+elif cmp -s "$GBS" "$GBD" && cmp -s "$GBS.service" "$GBU/porphyx-greeter-blur.service" && cmp -s "$GBS.path" "$GBU/porphyx-greeter-blur.path"; then
+  echo "  blur por salida ya instalado"
+else
+  mut install -Dm755 "$GBS" "$GBD"
+  mut install -Dm644 "$GBS.service" "$GBU/porphyx-greeter-blur.service"
+  mut install -Dm644 "$GBS.path" "$GBU/porphyx-greeter-blur.path"
+  sys systemctl daemon-reload
+  sys systemctl enable --now porphyx-greeter-blur.path || warn "no se activo porphyx-greeter-blur.path"
+  sys /usr/local/bin/porphyx-greeter-blur || warn "porphyx-greeter-blur fallo"
+  echo "  blur por salida instalado"
+fi
+
 say "makepkg: sin paquetes de depuracion"
 MK="$R/etc/makepkg.conf"
 if [ -f "$MK" ] && grep -qE '^OPTIONS=.* debug ' "$MK"; then
