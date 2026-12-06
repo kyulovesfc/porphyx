@@ -1,0 +1,6 @@
+[Unit]
+Description=Porphyx: blur del fondo del greeter por salida
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/porphyx-greeter-blur

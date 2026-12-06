@@ -24,6 +24,15 @@ elif ! grep -qE '^\[appearance\.wallpaper\]' "$GT"; then
   { echo; cat "$FR"; } | sudo tee -a "$GT" >/dev/null
 fi
 
+echo "Blur por salida (que sync.toml no anule el blur)..."
+GD="$(dirname "$0")"
+sudo install -Dm755 "$GD/porphyx-greeter-blur" /usr/local/bin/porphyx-greeter-blur
+sudo install -Dm644 "$GD/porphyx-greeter-blur.service" /etc/systemd/system/porphyx-greeter-blur.service
+sudo install -Dm644 "$GD/porphyx-greeter-blur.path" /etc/systemd/system/porphyx-greeter-blur.path
+sudo systemctl daemon-reload
+sudo systemctl enable porphyx-greeter-blur.path
+sudo /usr/local/bin/porphyx-greeter-blur || true
+
 echo "Keyring: desbloqueo con la contrasena de login (PAM de greetd)..."
 if ! grep -q pam_gnome_keyring /etc/pam.d/greetd; then
   sudo cp -a /etc/pam.d/greetd /etc/pam.d/greetd.bak

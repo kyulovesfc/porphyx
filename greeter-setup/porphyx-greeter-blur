@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+# porphyx-greeter-blur: copia los fondos por salida de sync.toml a greeter.toml con blur,
+# para que el override por salida de Noctalia Sync no anule el blur del greeter.
+import json, os, re, shutil, sys, time, tomllib
+
+D = os.environ.get("PX_GREETER_DIR", "/var/lib/noctalia-greeter")
+BK = os.environ.get("PX_BACKUP", "/var/lib/porphyx/backup")
+BLUR = 0.5
+SYNC, GT = f"{D}/sync.toml", f"{D}/greeter.toml"
+
+def load(p):
+    with open(p, "rb") as f:
+        return tomllib.load(f)
+
+if not os.path.isfile(SYNC):
+    print("greeter-blur: no hay sync.toml, nada que hacer")
+    sys.exit(0)
+if not os.path.isfile(GT):
+    print("greeter-blur: no existe greeter.toml")
+    sys.exit(1)
+try:
+    sync, gt = load(SYNC), load(GT)
+except tomllib.TOMLDecodeError as e:
+    print(f"greeter-blur: TOML invalido: {e}")
+    sys.exit(1)
+
+outs = sync.get("appearance", {}).get("wallpapers", {})
+have = gt.get("appearance", {}).get("wallpapers", {})
+new, added = "", []
+for conn, cfg in outs.items():
+    if conn in have or not cfg.get("path"):
+        continue
+    key = conn if re.fullmatch(r"[A-Za-z0-9_-]+", conn) else json.dumps(conn)
+    new += (f"\n[appearance.wallpapers.{key}]\n"
+            f"path = {json.dumps(cfg['path'])}\n"
+            f"fill_mode = {json.dumps(cfg.get('fill_mode', 'crop'))}\n"
+            f"blur = {BLUR}\n")
+    added.append(conn)
+if not new:
+    print("greeter-blur: sin cambios")
+    sys.exit(0)
+
+text = open(GT).read().rstrip("\n") + "\n" + new
+tomllib.loads(text)  # valida antes de escribir
+bk = f"{BK}/greeter-blur.{int(time.time())}"
+os.makedirs(bk, exist_ok=True)
+shutil.copy2(GT, f"{bk}/greeter.toml")
+open(GT, "w").write(text)
+print(f"greeter-blur: blur agregado para {', '.join(added)} (backup en {bk})")
