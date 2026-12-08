@@ -57,3 +57,7 @@ capsule_border_width = 0.0
 scale = 1.25
 show_tooltip = false
 style = "focus_hint"
+
+[dock]
+auto_hide = false
+smart_auto_hide = true
