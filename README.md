@@ -74,7 +74,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 | Apps | Chosen by category in the installer: Internet, Multimedia, Development, Games, Graphics, Office, System and Utilities, or none at all with the terminal-only option. Shelly (pacman, AUR and Flatpak manager) is preselected |
 | Extras | flatpak, cava, cmatrix, lavat, tty-clock, playerctl |
 
-Umbriel, powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`). Noctalia and noctalia-greeter, Flatseal, Spotify, LibreOffice and `linux-lts` come from the official Arch repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
+powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Umbriel (`umbriel-git`, pinned to a tested build), Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`). Noctalia and noctalia-greeter, Flatseal, Spotify, LibreOffice and `linux-lts` come from the official Arch repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
 
 ## Keybindings
 

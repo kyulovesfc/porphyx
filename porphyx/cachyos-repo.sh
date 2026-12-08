@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cachyos-repo.sh - adds the [porphyx] and [cachyos] pacman repos to this system. Run as root; safe to run again.
-# [porphyx]: prebuilt Luciole, lavat, ArtCraft (GitHub release "repo"). [cachyos]: Umbriel, Zen, Shelly, EAC kernel.
+# [porphyx]: prebuilt Umbriel (umbriel-git), Luciole, lavat, ArtCraft (GitHub release "repo"). [cachyos]: Zen, Shelly, EAC kernel.
 # The installer runs it inside the new system (porphyx-kernels) and porphyx-setup.sh runs it too, so "porphyx setup"
 # also works on a system that did not go through the installer stage.
 set -uo pipefail

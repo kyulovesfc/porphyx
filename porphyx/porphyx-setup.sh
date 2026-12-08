@@ -61,7 +61,7 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
   grep -q '^\[multilib\]' /etc/pacman.conf || { echo "ERROR: could not enable multilib" >&2; exit 1; }
 fi
-# KYU-REPOS: [porphyx] (Luciole, lavat, ArtCraft) and [cachyos] (Umbriel, Zen, Shelly) must exist before the first install
+# KYU-REPOS: [porphyx] (Umbriel, Luciole, lavat, ArtCraft) and [cachyos] (Zen, Shelly) must exist before the first install
 if grep -q '^\[cachyos\]' /etc/pacman.conf && grep -q '^\[porphyx\]' /etc/pacman.conf && [ -r /etc/pacman.d/cachyos-mirrorlist ]; then :; else
   sudo bash "$HERE/cachyos-repo.sh" || echo "WARNING: could not add the [porphyx]/[cachyos] repos, their packages will be skipped" >&2
 fi
@@ -77,16 +77,16 @@ sudo systemctl enable --now fstrim.timer paccache.timer || echo "WARNING: could 
 sudo install -Dm644 "$REPO/keyd/10-porphyx-sigterm.conf" /etc/systemd/system/keyd.service.d/10-porphyx-sigterm.conf
 sudo systemctl daemon-reload
 
-echo "== Umbriel (prebuilt [cachyos] repo; if it fails, umbriel-git is built from AUR) =="
+echo "== Umbriel (umbriel-git from the [porphyx] repo; if it fails, it is built from AUR) =="
 if ! grep -q '^\[porphyx\]' /etc/pacman.conf; then
   printf '\n[porphyx]\nSigLevel = Optional TrustAll\nServer = https://github.com/kyulovesfc/porphyx/releases/download/repo\n' | sudo tee -a /etc/pacman.conf >/dev/null
 fi
 if [ "$DE_HAS_UMBRIEL" = 1 ] && pacman -T umbriel xdg-desktop-portal-umbriel >/dev/null 2>&1; then
   echo "umbriel already installed, skipping."
-elif [ "$DE_HAS_UMBRIEL" = 1 ] && sudo pacman -Sy --needed --noconfirm umbriel xdg-desktop-portal-umbriel; then
+elif [ "$DE_HAS_UMBRIEL" = 1 ] && sudo pacman -Sy --needed --noconfirm umbriel-git xdg-desktop-portal-umbriel-git; then
   :
 elif [ "$DE_HAS_UMBRIEL" = 1 ]; then
-  echo "WARNING: [cachyos] not available, building umbriel-git from AUR" >&2
+  echo "WARNING: [porphyx] not available, building umbriel-git from AUR" >&2
   bash "$HERE/aur-install.sh" xdg-desktop-portal-umbriel-git || die "xdg-desktop-portal-umbriel-git not installed; umbriel-git needs it"
   bash "$HERE/aur-install.sh" umbriel-git || die "umbriel-git not installed; there is no session without it"
 fi

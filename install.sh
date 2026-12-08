@@ -208,7 +208,7 @@ for pkg in umbriel xdg-desktop-portal-umbriel; do
   if pacman -T "$pkg" >/dev/null 2>&1; then
     echo "$pkg already installed, skipping."
   else
-    need_paru; paru -S --needed --noconfirm --skipreview "$pkg"
+    need_paru; paru -S --needed --noconfirm --skipreview "${pkg}-git"
   fi
 done
 backup_and_copy "$REPO_DIR/config/umbriel/config.toml" "$HOME/.config/umbriel/config.toml"
