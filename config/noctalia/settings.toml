@@ -13,7 +13,6 @@ radius_top_right = 80
 start = [ "spacer_1", "workspaces", "spacer_1", "media", "spacer_1" ]
 
 [control_center]
-show_shortcut_labels = true
 sidebar = "full"
 sidebar_section = "full"
 width = 760
