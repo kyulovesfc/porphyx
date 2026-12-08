@@ -4,7 +4,7 @@
 config_version = 20
 
 [bar.default]
-capsule_radius = "auto"
+capsule_radius = 8
 radius = 80
 radius_bottom_left = 80
 radius_bottom_right = 80
