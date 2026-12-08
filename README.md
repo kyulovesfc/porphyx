@@ -1,8 +1,8 @@
 # Porphyx Linux
 
-A lightweight Arch Linux with a Noctalia desktop: the Umbriel Wayland compositor, the Noctalia v5 shell and a greetd login, installed from its own ISO in two phases.
+A lightweight Arch Linux with a Noctalia desktop: the Umbriel Wayland compositor, the Noctalia v5 shell and a greetd login, installed from its own ISO.
 
-> **Status:** in development. The new installer is still being tested in a virtual machine; testing on real hardware is pending.
+> **Status:** in development. The ISO installs a working system. Umbriel and Noctalia are under active development, so their config schema may change between versions.
 
 ## Download
 
@@ -22,25 +22,19 @@ curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh 
 
 ## Installation
 
-Porphyx installs in two phases. Both need an internet connection and offer a text UI to connect if there is none.
-
-**Phase 1: base system.** Boot the ISO and run:
+Boot the ISO and run:
 
 ```bash
 porphyx-install
 ```
 
-A text installer with one page per step: network, language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), boot splash theme, host name and user, desktops and apps. A summary is shown before anything is written to disk. `archinstall` only runs underneath as the engine. Reboot when it finishes.
+It needs an internet connection and offers a text UI to connect if there is none. The installer is a text UI with one page per step: language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), boot splash, kernels, host name and user, root account (same password as the user, disabled, or its own), desktops and apps. A summary is shown before anything is written to disk. `archinstall` only runs underneath as the engine.
 
-**Phase 2: desktop.** Log in on the TTY with your user and run:
+Once the base system is installed, the installer runs the desktop stage (`porphyx setup`) inside the new system: it installs the desktops and apps you picked, deploys the dotfiles and sets up greetd. Reboot and pick a session in the Noctalia greeter.
 
-```bash
-porphyx setup
-```
+If the desktop stage reports errors, the base system is already installed. Log in on the TTY with your user and run `porphyx setup` again; the log path is shown by the installer.
 
-It installs the desktops and apps you picked in phase 1, deploys the dotfiles and sets up greetd. It asks for sudo once. Reboot and pick a session in the Noctalia greeter.
-
-Optional variables: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE`, `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs), `PORPHYX_DESKTOP="umbriel labwc"` (or `none`), `PORPHYX_APPS`, `PORPHYX_DEFAULTS=1` (skip the menus) and `PORPHYX_RESELECT=1` (choose again instead of using the saved selection).
+Optional variables for `porphyx setup`: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE`, `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs), `PORPHYX_DESKTOP="umbriel labwc"` (or `none`), `PORPHYX_APPS`, `PORPHYX_DEFAULTS=1` (skip the menus) and `PORPHYX_RESELECT=1` (choose again instead of using the saved selection).
 
 ### On an existing Arch install
 
@@ -51,21 +45,36 @@ git clone https://github.com/kyulovesfc/porphyx.git ~/porphyx
 bash ~/porphyx/porphyx/porphyx-setup.sh
 ```
 
+The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that already uses btrfs and systemd-boot, it applies what a clean install ships: Plymouth theme, initramfs hooks, snapshots with boot entries, sbctl signing and ESP permissions. It does not reinstall anything or touch `/home`, and it is idempotent. `sudo porphyx-patch --check` only shows what it would do.
+
+## Boot, snapshots and Secure Boot
+
+**Bootloader.** systemd-boot only. The boot splash menu offers a black screen with no text on boot or shutdown (the default and recommended option), no splash, or the Plymouth themes `bgrt` and `fade-in`.
+
+**Kernels.** The Porphyx kernel (the CachyOS `linux-cachyos-eac` build) is always installed and is the default. It is signed and, with systemd-boot, includes Easy Anti-Cheat support. `linux-lts` is always installed as the safe fallback, and the Arch `linux` kernel is optional.
+
+**Snapshots.** On btrfs the installer creates the subvolumes `@`, `@home`, `@log`, `@pkg` and `@.snapshots` and configures snapper: 3 daily, 1 weekly and 1 monthly snapshot, plus an initial one after the first boot. Snapshots show up as systemd-boot entries. A snapshot boots as a writable overlay in RAM, so changes made while booted from one are not kept.
+
+**Secure Boot.** For EAC, enroll the keys once with `sudo porphyx-secureboot` (the firmware must be in Setup Mode first: clear the Secure Boot keys in the BIOS). It enrolls the Porphyx keys, the Microsoft keys and, when present, the CachyOS EAC CA. `sudo porphyx-secureboot --check` only reports the state.
+
+**GPU.** The installer detects NVIDIA, AMD, Intel and virtio GPUs and adjusts the driver packages and services to what it finds.
+
 ## What is included
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, Porphyx EAC kernel (default, CachyOS EAC build) plus `linux-lts` (and optionally the Arch `linux` kernel), systemd-boot, btrfs (with automatic snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd |
+| Base | Arch Linux, systemd-boot, btrfs (with snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth |
+| Kernels | Porphyx EAC kernel (default), `linux-lts`, optionally the Arch `linux` kernel |
 | Desktops | Umbriel and Labwc, both with Noctalia and both preselected. They can be installed side by side |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
-| Login | greetd + noctalia-greeter |
+| Login | greetd + noctalia-greeter, with a per-output blur on the greeter background |
 | Files | Luciole, Papirus icons |
 | Terminal | foot, zsh with oh-my-zsh, powerlevel10k, zoxide, eza and fzf |
 | Browser | Zen Browser |
-| Packages | Shelly: pacman, AUR and Flatpak manager |
+| Apps | Chosen by category in the installer: Internet, Multimedia, Development, Games, Graphics, Office, System and Utilities, or none at all with the terminal-only option. Shelly (pacman, AUR and Flatpak manager) is preselected |
 | Extras | flatpak, cava, cmatrix, lavat, tty-clock, playerctl |
 
-Umbriel, powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`). Flatseal, Spotify, LibreOffice and `linux-lts` come from the official repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
+Umbriel, powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`). Noctalia and noctalia-greeter, Flatseal, Spotify, LibreOffice and `linux-lts` come from the official Arch repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
 
 ## Keybindings
 
@@ -80,12 +89,14 @@ Umbriel, powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled 
 | `Mod+Q` | Close window |
 | `Mod+Z` | Show or hide the terminal scratchpad |
 | `Mod+Shift+Z` | Send the focused window to the scratchpad, or bring it back |
+| `Mod+M` | Cycle the workspace layout (dwindle, scrolling, stacking) |
 | `Mod+T` / `Mod+F` | Toggle floating / maximize column |
+| `Mod+P` | Pin the window |
 | `Mod+O` | Overview |
 | `Mod+1`..`9` | Go to workspace |
 | `Print` | Region screenshot |
 
-Volume, brightness and media keys go through Noctalia, with an OSD.
+Volume, brightness and media keys go through Noctalia, with an OSD. The power button locks and suspends on a short press and powers off on a long press.
 
 ## Building the ISO
 
@@ -97,24 +108,25 @@ iso/check-packages.sh   # check that target-packages.txt resolves on plain Arch
 iso/build-iso.sh        # writes the ISO to iso/out/
 ```
 
-Everything must be committed: `porphyx/porphyx` is taken from `HEAD`.
+Everything must be committed: `porphyx/porphyx` is taken from `HEAD`, and the installer stage installs exactly the commit the ISO was built from.
 
 ## Repository layout
 
 | Path | Description |
 |---|---|
 | [`install.sh`](install.sh) | Deploys dotfiles and configures Umbriel, Noctalia and the apps; called by `porphyx setup` |
-| `porphyx/` | The `porphyx` command, `porphyx-setup.sh`, the AUR fallback installer and package lists |
-| `iso/` | ISO build: archiso profile, `porphyx-installer` (text installer), branding |
-| [`config/`](config/README.md) | Dotfiles: Noctalia, Umbriel, foot, zsh |
+| `porphyx/` | The `porphyx` command, `porphyx-setup.sh`, the AUR fallback installer, the repo setup (`cachyos-repo.sh`) and the package and desktop lists |
+| `iso/` | ISO build: archiso profile, `porphyx-installer` (text installer) and the tools it ships in `overlay/airootfs/opt/porphyx` (kernels, snapshots, Secure Boot, patch, stage) |
+| [`config/`](config/README.md) | Dotfiles: Noctalia, Umbriel, Labwc, foot, zsh |
 | [`bin/`](bin/README.md) | Scripts installed to `~/.local/bin` |
-| [`greeter-setup/`](greeter-setup/README.md) | greetd + noctalia-greeter |
-| `logind/` | Power button: short press locks and suspends, long press powers off |
+| [`greeter-setup/`](greeter-setup/README.md) | greetd + noctalia-greeter and the greeter blur |
+| `logind/`, `keyd/` | Power button behavior, and a keyd service tweak |
+| `assets/` | Cursor theme and the foot theme seed |
 | [`docs/`](docs/) | Detailed install notes (in Spanish) |
 
 ## Limitations
 
-- The base is fixed for an AMD iGPU and an NVIDIA dGPU (`mesa`, `vulkan-radeon`, `nvidia-open-lts`).
 - UEFI only.
-- The installer has not been fully tested on real hardware yet.
+- Snapshots need the btrfs layout, and both snapshots and the EAC kernel need systemd-boot.
+- EAC needs Secure Boot enabled with the keys enrolled (see above).
 - Umbriel and Noctalia are under active development and their config schema may change.
