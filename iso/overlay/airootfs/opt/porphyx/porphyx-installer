@@ -357,6 +357,9 @@ do_install() {
   if [ "$SHELL_CHOICE" = zsh ] && [ -x /mnt/usr/bin/zsh ]; then
     arch-chroot /mnt chsh -s /usr/bin/zsh "$PX_USERNAME" || echo "WARNING: could not set zsh as the shell" >&2
   fi
+  # KYU-SSHD-KEYONLY: sshd arranca, pero solo acepta llave (sin contrasena por red)
+  run mkdir -p /mnt/etc/ssh/sshd_config.d
+  printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' > /mnt/etc/ssh/sshd_config.d/10-porphyx.conf
   if [ -f /mnt/etc/makepkg.conf ]; then
     sed -i '/^OPTIONS=/ s/ debug / !debug /' /mnt/etc/makepkg.conf
   fi
