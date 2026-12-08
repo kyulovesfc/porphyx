@@ -39,3 +39,4 @@ zram-generator
 fastfetch
 # Teclado (servicio keyd)
 keyd
+openssh
