@@ -266,7 +266,11 @@ if [ -z "$R" ] && [ "$DRY" = 0 ]; then
   snapper --no-dbus -c root list | tail -4
   sbctl verify 2>&1 | head -8
 fi
-echo "Falta, a mano: reiniciar. Con el firmware en Setup Mode: sudo porphyx-secureboot"
+if command -v sbctl >/dev/null 2>&1 && sbctl list-enrolled-keys 2>/dev/null | grep -q "CachyOS EAC CA"; then
+  echo "Falta, a mano: reiniciar. Secure Boot ya tiene las llaves enroladas"
+else
+  echo "Falta, a mano: reiniciar. Con el firmware en Setup Mode: sudo porphyx-secureboot"
+fi
 echo "Respaldo de lo cambiado: $BK"
 if [ "$WARNS" -gt 0 ]; then echo "Terminado con $WARNS aviso(s)"; exit 1; fi
 echo "Parche listo"
