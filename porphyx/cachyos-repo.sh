@@ -16,11 +16,30 @@ KEYRING_FALLBACK=cachyos-keyring-20240331-1-any.pkg.tar.zst
 MIRRORLIST_FALLBACK=cachyos-mirrorlist-27-1-any.pkg.tar.zst
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-# [porphyx] goes first: when both repos carry a package, the one listed first wins
-if grep -q '^\[porphyx\]' "$CONF"; then :; else
-  printf '\n[porphyx]\nSigLevel = Optional TrustAll\nServer = https://github.com/kyulovesfc/porphyx/releases/download/repo\n' >> "$CONF"
-  echo "[porphyx] added to $CONF"
+# [porphyx] goes before [core]: pacman takes a package from the first repo that has it, so this pins what
+# [porphyx] carries (Umbriel, Noctalia) against newer builds in extra. Idempotent; moves an existing block up.
+tmp="$(mktemp)" || die "mktemp failed"
+if awk '
+    /^\[porphyx\]$/ { skip=1; next }
+    skip && /^\[/ { skip=0 }
+    skip { next }
+    /^\[core\]$/ && !done {
+      print "[porphyx]"; print "SigLevel = Optional TrustAll"
+      print "Server = https://github.com/kyulovesfc/porphyx/releases/download/repo"; print ""; done=1
+    }
+    { print }
+    END { exit done ? 0 : 3 }
+  ' "$CONF" > "$tmp"; then
+  if ! cmp -s "$tmp" "$CONF"; then
+    cat "$tmp" > "$CONF" || die "could not write $CONF"
+    echo "[porphyx] placed before [core] in $CONF"
+  fi
+else
+  grep -q '^\[porphyx\]' "$CONF" || printf '\n[porphyx]\nSigLevel = Optional TrustAll\nServer = https://github.com/kyulovesfc/porphyx/releases/download/repo\n' >> "$CONF" || die "could not write $CONF"
+  echo "WARNING: no [core] in $CONF, [porphyx] left where it is" >&2
 fi
+rm -f "$tmp"
+[ "${1:-}" = "--porphyx-only" ] && exit 0
 
 if pacman -Qq cachyos-keyring cachyos-mirrorlist >/dev/null 2>&1; then :; else
   echo "== CachyOS key"
