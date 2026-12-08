@@ -1,26 +1,7 @@
 # Ajustes hechos desde la UI de Noctalia. Se instalan en ~/.local/state/noctalia/settings.toml (tiene prioridad sobre ~/.config/noctalia/*.toml).
 # Sin lockscreen (lo genera install.sh por pantalla) ni fondo por monitor.
-config_version = 20
 
-[bar.Utilities]
-enabled = true
-start = [
-    "spacer_3",
-    "network",
-    "spacer_3",
-    "bluetooth",
-    "spacer_3",
-    "volume",
-    "spacer_3",
-    "input_volume",
-    "spacer_3",
-    "brightness",
-    "spacer_3",
-    "notifications",
-    "spacer_3",
-    "clipboard",
-    "spacer_3"
-]
+config_version = 20
 
 [bar.default]
 capsule_radius = "auto"
@@ -31,14 +12,61 @@ radius_top_left = 80
 radius_top_right = 80
 start = [ "spacer_1", "workspaces", "spacer_1", "media", "spacer_1" ]
 
+[control_center]
+show_shortcut_labels = true
+sidebar = "full"
+sidebar_section = "full"
+width = 760
+
+    [[control_center.shortcuts]]
+    type = "power_profile"
+
+    [[control_center.shortcuts]]
+    type = "8bury/lid-guard:lid-guard-toggle"
+
+    [[control_center.shortcuts]]
+    type = "caffeine"
+
+    [[control_center.shortcuts]]
+    type = "notification"
+
+    [[control_center.shortcuts]]
+    type = "nightlight"
+
+    [[control_center.shortcuts]]
+    type = "noctalia/screen_recorder:toggle"
+
+[dock]
+auto_hide = false
+concave_edge_corners = true
+icon_shadow = true
+pinned = [ "zen", "com.shellyorg.shelly", "foot" ]
+radius = 80
+radius_bottom_left = 78
+radius_bottom_right = 80
+radius_top_left = 80
+radius_top_right = 80
+shadow = true
+smart_auto_hide = true
+
+[osd]
+hide_delay_ms = 700
+
 [plugins]
-enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "notoxus/media-island", "noctalia/world_clock" ]
+enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "noctalia/world_clock" ]
 
 [shell]
+circular_avatar = true
+settings_window_translucent = true
 time_format = "{:%-I:%M:%S%p}"
 
     [shell.launcher]
-    app_grid = true
+    app_grid = false
+    category_icons_only = true
+
+    [shell.panel]
+    control_center_position = "top_left"
+    open_near_click_control_center = false
 
 [theme.templates]
 community_ids = [ "zen-browser", "vscode", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
@@ -57,7 +85,3 @@ capsule_border_width = 0.0
 scale = 1.25
 show_tooltip = false
 style = "focus_hint"
-
-[dock]
-auto_hide = false
-smart_auto_hide = true
