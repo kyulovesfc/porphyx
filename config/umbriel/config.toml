@@ -93,7 +93,6 @@ action = "overview-open"
 "Mod+Ctrl+Left" = "column-move-left"
 "Mod+Ctrl+H" = "column-move-left"
 "Mod+Ctrl+Right" = "column-move-right"
-"Mod+Ctrl+L" = "column-move-right"
 "Mod+Ctrl+Up" = "window-move-up"
 "Mod+Ctrl+K" = "window-move-up"
 "Mod+Ctrl+Down" = "window-move-down"
@@ -127,6 +126,8 @@ action = "overview-open"
 "Mod+Shift+W" = { action = "window-modify-primary-extent -0.02", repeat = true }
 "Mod+L" = { action = "window-modify-secondary-extent +0.02", repeat = true }
 "Mod+Shift+L" = { action = "window-modify-secondary-extent -0.02", repeat = true }
+"Mod+Ctrl+W" = { action = "window-cycle-primary-extent", repeat = false }
+"Mod+Ctrl+L" = { action = "window-cycle-secondary-extent", repeat = false }
 "Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
