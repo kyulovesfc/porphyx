@@ -8,5 +8,5 @@ zsh zoxide eza fzf zsh-autosuggestions zsh-syntax-highlighting zsh-completions z
 # Sistema y apps (sync con instalacion real)
 networkmanager bluez bluez-utils pipewire pipewire-pulse pipewire-jack wireplumber power-profiles-daemon upower switcheroo-control fwupd keyd evtest cronie zram-generator fuse2 mesa-utils pacman-contrib rtkit
 btop nvtop fastfetch
-# Imagenes
-nano kimageformats qt6-imageformats loupe
+# Imagenes y multimedia
+nano kimageformats qt6-imageformats imv mpv mpv-mpris

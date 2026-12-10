@@ -199,6 +199,20 @@ else
   echo "Zed not installed, skipping."
 fi
 
+echo "== Multimedia (mpv + imv: config y apps por defecto) =="
+# KYU-MEDIA: mpv (video y audio) e imv (imagenes) por defecto; colores via templates de Noctalia (uosc.conf, imv-config).
+if command -v mpv >/dev/null 2>&1; then
+  backup_and_copy "$REPO_DIR/config/mpv" "$HOME/.config/mpv"
+  if [ -f /usr/share/applications/mpv.desktop ] && command -v xdg-mime >/dev/null 2>&1; then
+    xdg-mime default mpv.desktop video/mp4 video/x-matroska video/webm video/quicktime video/x-msvideo video/mpeg video/ogg audio/mpeg audio/flac audio/ogg audio/x-wav audio/mp4 audio/aac audio/opus audio/x-opus+ogg audio/x-vorbis+ogg audio/webm || true
+  fi
+fi
+if command -v imv >/dev/null 2>&1; then
+  if [ -f /usr/share/applications/imv.desktop ] && command -v xdg-mime >/dev/null 2>&1; then
+    xdg-mime default imv.desktop image/png image/jpeg image/webp image/gif image/svg+xml image/bmp image/tiff image/avif image/heif image/jxl image/x-icon || true
+  fi
+fi
+
 echo "== Zen Browser =="
 if ! pacman -Qi zen-browser-bin &>/dev/null; then
   echo "Zen Browser not selected, skipping."

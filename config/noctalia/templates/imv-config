@@ -1,0 +1,5 @@
+# Generado por Noctalia desde el template de usuario del repo porphyx (config/noctalia/templates/imv-config)
+[options]
+background = {{ colors.surface.default.hex_stripped }}
+overlay_text_color = {{ colors.on_surface.default.hex_stripped }}
+overlay_background_color = {{ colors.surface_container.default.hex_stripped }}

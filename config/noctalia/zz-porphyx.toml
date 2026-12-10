@@ -26,3 +26,12 @@ wifi_enabled = []
 [shell.greeter_sync]
 auto_sync = true
 privilege_command = "pkexec"
+
+# KYU-MEDIA-TEMPLATES: colores de la paleta de Noctalia para mpv (uosc) e imv
+[theme.templates.user.uosc]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/uosc.conf"
+output_path = "$XDG_CONFIG_HOME/mpv/script-opts/uosc.conf"
+
+[theme.templates.user.imv]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/imv-config"
+output_path = "$XDG_CONFIG_HOME/imv/config"

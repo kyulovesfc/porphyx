@@ -68,7 +68,7 @@ time_format = "{:%-I:%M:%S%p}"
     open_near_click_control_center = false
 
 [theme.templates]
-community_ids = [ "zen-browser", "vscode", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
+community_ids = [ "zen-browser", "vscode", "zed", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
 
 [wallpaper.default]
 path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"
