@@ -15,6 +15,26 @@
     "diagnostics": false,
     "metrics": false
   },
+  "lsp": {
+    "basedpyright": {
+      "settings": {
+        "basedpyright.analysis": {
+          "diagnosticSeverityOverrides": {
+            "reportArgumentType": "none"
+          }
+        }
+      }
+    },
+    "ruff": {
+      "initialization_options": {
+        "settings": {
+          "lint": {
+            "ignore": ["I001"]
+          }
+        }
+      }
+    }
+  },
   "theme": {
     "mode": "system",
     "light": "Noctalia Light",
