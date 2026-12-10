@@ -1,12 +1,9 @@
-# fetch de Porphyx: mismos campos y colores que fastfetch
+# fetch de Porphyx: compacto. Las lineas anchas (cpu, gpu, disk) encogen el logo en ventanas chicas.
 os
 kernel
 uptime
 shell
-cpu
-gpu
 memory
-disk
 
 label_color=38;2;214;79;253
 logo_outer=38;2;214;79;253
