@@ -1,0 +1,4 @@
+#!/bin/sh
+# Cicla ancho y alto de la ventana enfocada a la vez (completa, mitad, tercio)
+umbriel msg window-cycle-primary-extent-back
+umbriel msg window-cycle-secondary-extent-back
