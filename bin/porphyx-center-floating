@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Centra las ventanas flotantes de Umbriel (una encima de otra).
+
+Se centra una ventana flotante cuando:
+  - aparece (ventana nueva),
+  - cambia de workspace (incluido window-move-to-workspace[-silent]),
+  - pasa de tiling a flotante.
+Arrastrarla o moverla a mano en su workspace no la recentra.
+Se omiten: scratchpad, dialogos con padre y los avisos de Steam.
+"""
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+SKIP_RULES = [("steam", r"^notificationtoasts_\d+_desktop$")]
+
+
+def skipped(w):
+    if w.get("scratchpad") or w.get("parent"):
+        return True
+    for app, title in SKIP_RULES:
+        if w.get("app_id") == app and re.search(title, w.get("title", "")):
+            return True
+    return False
+
+
+def step(wins, prev, pending):
+    """Devuelve (estado_nuevo, pendientes, ids_a_centrar)."""
+    cur = {w["id"]: (w.get("workspace"), bool(w.get("floating"))) for w in wins}
+    pending = set(pending) & set(cur)
+    if prev is not None:
+        for w in wins:
+            wid = w["id"]
+            if not w.get("floating") or skipped(w):
+                pending.discard(wid)
+            elif prev.get(wid) != cur[wid]:
+                pending.add(wid)
+    ready = [w["id"] for w in wins
+             if w["id"] in pending and w.get("visible") and not w.get("minimized")]
+    return cur, pending - set(ready), ready
+
+
+def center(wid):
+    subprocess.run(["umbriel", "msg", "window-move-to", "center", "0", "0",
+                    "--window", wid], capture_output=True)
+
+
+def main():
+    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"),
+                             "porphyx-center-floating.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit(0)
+    while True:
+        prev, pending = None, set()
+        proc = subprocess.Popen(["umbriel", "subscribe", "windows"],
+                                stdout=subprocess.PIPE, text=True)
+        for line in proc.stdout:
+            try:
+                wins = json.loads(line)["data"]
+            except (ValueError, KeyError, TypeError):
+                continue
+            prev, pending, ready = step(wins, prev, pending)
+            if ready:
+                time.sleep(0.12)  # deja que la ventana termine de dimensionarse
+                for wid in ready:
+                    center(wid)
+        proc.wait()
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()
