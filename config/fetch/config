@@ -9,3 +9,5 @@ label_color=38;2;214;79;253
 logo_outer=38;2;214;79;253
 logo_inner=38;2;214;79;253
 spin=y
+# logo mas grande: sin esto queda diminuto en ventanas chicas
+size=1.5
