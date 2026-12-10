@@ -187,6 +187,18 @@ mkdir -p "$HOME/.config/foot/themes"
 [ -f "$HOME/.config/foot/themes/noctalia" ] || cp "$REPO_DIR/assets/foot-theme-noctalia.seed" "$HOME/.config/foot/themes/noctalia"
 
 
+echo "== Zed (config + default editor) =="
+# KYU-ZED: config versionada en config/zed; Zed queda como editor por defecto para texto y codigo.
+if command -v zeditor >/dev/null 2>&1; then
+  backup_and_copy "$REPO_DIR/config/zed" "$HOME/.config/zed"
+  backup_and_copy "$REPO_DIR/config/environment.d/20-editor.conf" "$HOME/.config/environment.d/20-editor.conf"
+  if command -v xdg-mime >/dev/null 2>&1; then
+    xdg-mime default dev.zed.Zed.desktop text/plain text/markdown text/x-python text/x-script.python text/x-csrc text/x-chdr text/x-c++src text/x-java application/x-shellscript application/json application/toml text/x-toml application/x-yaml text/x-makefile || true
+  fi
+else
+  echo "Zed not installed, skipping."
+fi
+
 echo "== Zen Browser =="
 if ! pacman -Qi zen-browser-bin &>/dev/null; then
   echo "Zen Browser not selected, skipping."
