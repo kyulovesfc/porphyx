@@ -122,7 +122,7 @@ action = "overview-open"
 "Mod+Shift+T" = { action = "column-toggle-tabbed", repeat = false }
 "Mod+O" = { action = "overview-toggle", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
-"Mod+R" = { action = "spawn umbriel msg window-cycle-primary-extent-back && umbriel msg window-cycle-secondary-extent-back", repeat = false }
+"Mod+R" = { action = "spawn $HOME/.local/bin/porphyx-cycle-extents", repeat = false }
 "Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
