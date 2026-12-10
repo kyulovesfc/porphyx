@@ -4,6 +4,7 @@
 import json, os, subprocess, sys, time
 
 FR = [1.0, 0.5, 0.333]
+STEP = -1 if '--back' in sys.argv[1:] else 1
 STATE = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'porphyx-cycle-extents.json')
 
 def um(*a):
@@ -36,7 +37,7 @@ except Exception:
 s = st.get(wid)
 cw, ch = size(win)
 if s and abs(s['w'] - cw) <= 4 and abs(s['h'] - ch) <= 4:
-    i = (s['i'] + 1) % len(FR)
+    i = (s['i'] + STEP) % len(FR)
 else:
     i = 0
 um('msg', 'window-set-primary-extent', str(FR[i]))
