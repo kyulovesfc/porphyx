@@ -128,7 +128,7 @@ action = "overview-open"
 "Mod+Shift+L" = { action = "window-modify-secondary-extent -0.02", repeat = true }
 "Mod+Ctrl+W" = { action = "window-cycle-primary-extent-back", repeat = false }
 "Mod+Ctrl+L" = { action = "window-cycle-secondary-extent-back", repeat = false }
-"Mod+Ctrl+H" = { action = "spawn porphyx-cycle-extents", repeat = false }
+"Mod+Ctrl+H" = { action = "spawn umbriel msg window-cycle-primary-extent-back && umbriel msg window-cycle-secondary-extent-back", repeat = false }
 "Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
