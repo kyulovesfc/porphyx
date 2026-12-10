@@ -35,3 +35,8 @@ output_path = "$XDG_CONFIG_HOME/mpv/script-opts/uosc.conf"
 [theme.templates.user.imv]
 input_path  = "$XDG_CONFIG_HOME/noctalia/templates/imv-config"
 output_path = "$XDG_CONFIG_HOME/imv/config"
+
+# KYU-ZED-TEMPLATE: Noctalia renderiza el settings.json de Zed (tema Noctalia fijo)
+[theme.templates.user.zed-settings]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/zed-settings.json"
+output_path = "$XDG_CONFIG_HOME/zed/settings.json"
