@@ -5,7 +5,7 @@
 files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml"]
 
 [general]
-autostart = ["noctalia"]
+autostart = ["noctalia", "porphyx-center-floating"]
 show_cheatsheet = false
 focus_on_activate = true
 
