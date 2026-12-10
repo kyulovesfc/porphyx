@@ -1,0 +1,14 @@
+# fetch de Porphyx: mismos campos y colores que fastfetch
+os
+kernel
+uptime
+shell
+cpu
+gpu
+memory
+disk
+
+label_color=38;2;214;79;253
+logo_outer=38;2;214;79;253
+logo_inner=38;2;214;79;253
+spin=y

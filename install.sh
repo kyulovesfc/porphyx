@@ -346,6 +346,17 @@ if [ -f "$FF_SRC/config.jsonc" ] && [ -f "$FF_SRC/logo.txt" ]; then
   sed "s|/root/.config/fastfetch/|/etc/xdg/fastfetch/|g" "$FF_SRC/config.jsonc" | sudo tee /etc/xdg/fastfetch/config.jsonc >/dev/null
 fi
 
+echo "== Fetch (animated logo, same fields and colors as fastfetch) =="
+if ! pacman -Qi fetch-git &>/dev/null; then
+  need_paru
+  paru -S --needed --noconfirm fetch-git || echo "WARNING: fetch-git not installed (continuing)" >&2
+else
+  echo "fetch-git already installed, skipping paru."
+fi
+backup_and_copy "$REPO_DIR/config/fetch/config" "$HOME/.config/fetch/config"
+# Mismo logo que fastfetch: una sola fuente de verdad.
+backup_and_copy "$FF_SRC/logo.txt" "$HOME/.config/fetch/logo.txt"
+
 echo "== Scripts .local/bin =="
 mkdir -p "$HOME/.local/bin"
 for f in "$REPO_DIR"/bin/*; do
