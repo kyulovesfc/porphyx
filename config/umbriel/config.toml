@@ -122,12 +122,6 @@ action = "overview-open"
 "Mod+Shift+T" = { action = "column-toggle-tabbed", repeat = false }
 "Mod+O" = { action = "overview-toggle", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
-"Mod+W" = { action = "window-modify-primary-extent +0.02", repeat = true }
-"Mod+Shift+W" = { action = "window-modify-primary-extent -0.02", repeat = true }
-"Mod+L" = { action = "window-modify-secondary-extent +0.02", repeat = true }
-"Mod+Shift+L" = { action = "window-modify-secondary-extent -0.02", repeat = true }
-"Mod+Ctrl+W" = { action = "window-cycle-primary-extent-back", repeat = false }
-"Mod+Ctrl+L" = { action = "window-cycle-secondary-extent-back", repeat = false }
 "Mod+Ctrl+H" = { action = "spawn umbriel msg window-cycle-primary-extent-back && umbriel msg window-cycle-secondary-extent-back", repeat = false }
 "Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
