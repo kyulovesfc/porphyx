@@ -44,6 +44,7 @@ noise = 0.03
 saturation = 1.0
 
 [layout]
+extent_presets = [0.333, 0.5, 0.667, 0.833, 1.0]
 mode = "dwindle"
 gap = 16
 
