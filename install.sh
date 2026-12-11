@@ -353,9 +353,23 @@ if ! pacman -Qi fetch-git &>/dev/null; then
 else
   echo "fetch-git already installed, skipping paru."
 fi
+mkdir -p "$HOME/.config/fetch"
 backup_and_copy "$REPO_DIR/config/fetch/config" "$HOME/.config/fetch/config"
 # Mismo logo que fastfetch: una sola fuente de verdad.
 backup_and_copy "$FF_SRC/logo.txt" "$HOME/.config/fetch/logo.txt"
+
+echo "== Qt (qt6ct + paleta Noctalia) =="
+mkdir -p "$HOME/.config/qt6ct"
+QT6CT_TMP="$(mktemp)"
+cat > "$QT6CT_TMP" <<QTEOF
+[Appearance]
+color_scheme_path=$HOME/.config/qt6ct/colors/noctalia.conf
+custom_palette=true
+standard_dialogs=default
+style=Fusion
+QTEOF
+backup_and_copy "$QT6CT_TMP" "$HOME/.config/qt6ct/qt6ct.conf"
+rm -f "$QT6CT_TMP"
 
 echo "== Scripts .local/bin =="
 mkdir -p "$HOME/.local/bin"
