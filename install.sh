@@ -367,7 +367,5 @@ for f in "$REPO_DIR"/bin/*; do
   chmod +x "$HOME/.local/bin/$(basename "$f")"
 done
 
-# Autostart de Umbriel: su PATH no incluye ~/.local/bin pero si /usr/local/bin.
-sudo install -Dm755 "$REPO_DIR/bin/porphyx-center-floating" /usr/local/bin/porphyx-center-floating
 
 echo "✓ done — log out and back in, then pick Umbriel for everything to take effect"

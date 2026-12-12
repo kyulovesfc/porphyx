@@ -5,7 +5,7 @@
 files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml"]
 
 [general]
-autostart = ["noctalia", "porphyx-center-floating"]
+autostart = ["noctalia"]
 show_cheatsheet = false
 focus_on_activate = true
 
@@ -115,6 +115,7 @@ action = "overview-open"
 "Mod+Comma" = "window-consume-from-right"
 "Mod+Period" = "window-consume-or-expel-right"
 "Mod+C" = "column-center"
+"Mod+Shift+C" = "window-center"
 
 "Mod+T" = { action = "window-toggle-floating", repeat = false }
 "Mod+F" = { action = "window-toggle-maximize", repeat = false }
@@ -122,8 +123,10 @@ action = "overview-open"
 "Mod+Shift+T" = { action = "column-toggle-tabbed", repeat = false }
 "Mod+O" = { action = "overview-toggle", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
-"Mod+R" = { action = "spawn $HOME/.local/bin/porphyx-cycle-extents", repeat = false }
-"Mod+Shift+R" = { action = "spawn $HOME/.local/bin/porphyx-cycle-extents --back", repeat = false }
+"Mod+R" = { action = "window-cycle-primary-extent", repeat = false }
+"Mod+Shift+R" = { action = "window-cycle-primary-extent-back", repeat = false }
+"Mod+Ctrl+R" = { action = "window-cycle-secondary-extent", repeat = false }
+"Mod+Ctrl+Shift+R" = { action = "window-cycle-secondary-extent-back", repeat = false }
 "Mod+M" = { action = "workspace-set-layout toggle scrolling dwindle stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
