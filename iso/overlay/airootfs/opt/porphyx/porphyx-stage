@@ -36,7 +36,7 @@ for u in greetd sddm gdm; do
   printf '%-8s %s\n' "$u" "$(arch-chroot "$ROOT" systemctl is-enabled "$u" 2>&1 | head -1)"
 done
 echo "sessions: $(command ls "$ROOT/usr/share/wayland-sessions" 2>/dev/null | tr '\n' ' ')"
-for p in noctalia-greeter umbriel labwc; do
+for p in noctalia-greeter umbriel; do
   arch-chroot "$ROOT" pacman -Q "$p" 2>&1 | head -1
 done
 exit "$rc"
