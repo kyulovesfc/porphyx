@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# porphyx-arduino: instala Arduino IDE 2 (arduino-ide-bin, AUR) bajo demanda.
+# No forma parte de la instalacion base. Uso: porphyx-arduino
+# Opcional: PORPHYX_ARDUINO_PIN=<commit del AUR> para fijar una version.
+set -uo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "ERROR: corre esto como usuario normal, no root" >&2; exit 1; }
+PKG=arduino-ide-bin
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+if pacman -Qi "$PKG" >/dev/null 2>&1; then
+  echo "$PKG ya instalado, se omite la compilacion."
+else
+  echo "== Instalando $PKG desde el AUR =="
+  sudo pacman -S --needed --noconfirm base-devel git unzip || { echo "ERROR: no se pudieron instalar las herramientas de compilacion" >&2; exit 1; }
+  git clone -q "https://aur.archlinux.org/$PKG.git" "$WORK/$PKG" || { echo "ERROR: no se pudo clonar $PKG del AUR" >&2; exit 1; }
+  if [ -n "${PORPHYX_ARDUINO_PIN:-}" ]; then
+    git -C "$WORK/$PKG" checkout -q "$PORPHYX_ARDUINO_PIN" || { echo "ERROR: el pin $PORPHYX_ARDUINO_PIN no existe" >&2; exit 1; }
+  fi
+  ( cd "$WORK/$PKG" && makepkg -si --needed --noconfirm ) || { echo "ERROR: makepkg fallo" >&2; exit 1; }
+fi
+
+echo "== Lanzador con flags para Wayland/GPU =="
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/arduino-ide-v2.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Arduino IDE v2
+GenericName=Arduino IDE v2
+Comment=Open-source electronics prototyping platform
+Exec=arduino-ide --ozone-platform=x11 --disable-gpu --no-sandbox %U
+Icon=arduino-ide-v2
+Terminal=false
+MimeType=text/x-arduino;
+Categories=Development;IDE;Electronics;
+Keywords=embedded electronics;avr;microcontroller;
+StartupWMClass=Arduino IDE
+DESK
+update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+
+echo "== Acceso al puerto serie (uucp) =="
+if id -nG "$USER" | tr ' ' '\n' | grep -qx uucp; then
+  echo "$USER ya esta en uucp."
+else
+  sudo usermod -aG uucp "$USER" && echo "Agregado a uucp: cierra sesion y vuelve a entrar para que aplique."
+fi
+
+echo "Listo. Abre 'Arduino IDE v2' desde el launcher o corre: arduino-ide --ozone-platform=x11 --disable-gpu --no-sandbox"
