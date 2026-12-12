@@ -71,7 +71,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 | Files | Luciole, Papirus icons |
 | Terminal | foot, zsh with oh-my-zsh, powerlevel10k, zoxide, eza and fzf |
 | Browser | Zen Browser |
-| Apps | A fixed essential set, no questions: Zen Browser, Zed, Wine, ArtCraft launcher and vim, plus mpv, imv, Luciole, foot and Noctalia. Anything else is up to you after the install |
+| Apps | A fixed essential set, no questions: Zen Browser, Zed, Wine, ArtCraft launcher, Shelly and vim, plus mpv, imv, Luciole, foot and Noctalia. Anything else is up to you after the install |
 | Extras | flatpak, cava, cmatrix, lavat, tty-clock, playerctl |
 
 powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Umbriel, Noctalia and noctalia-greeter, Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`); Umbriel, Noctalia and Luciole are frozen builds of the official Arch packages. Flatseal, Spotify, LibreOffice and `linux-lts` come from the official Arch repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
