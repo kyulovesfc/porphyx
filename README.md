@@ -89,7 +89,7 @@ powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the 
 | `Mod+Q` | Close window |
 | `Mod+Z` | Show or hide the terminal scratchpad |
 | `Mod+Shift+Z` | Send the focused window to the scratchpad, or bring it back |
-| `Mod+M` | Cycle the workspace layout (dwindle, scrolling, stacking) |
+| `Mod+M` | Cycle the workspace layout (scrolling, dwindle, stacking) |
 | `Mod+T` / `Mod+F` | Toggle floating / maximize column |
 | `Mod+P` | Pin the window |
 | `Mod+O` | Overview |

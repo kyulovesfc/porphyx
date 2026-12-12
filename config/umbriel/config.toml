@@ -45,7 +45,7 @@ saturation = 1.0
 
 [layout]
 extent_presets = [0.333, 0.5, 1.0]
-mode = "dwindle"
+mode = "scrolling"
 gap = 16
 
 [layout.scrolling]
@@ -124,7 +124,7 @@ action = "overview-open"
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+R" = { action = "spawn $HOME/.local/bin/porphyx-cycle-extents", repeat = false }
 "Mod+Shift+R" = { action = "spawn $HOME/.local/bin/porphyx-cycle-extents --back", repeat = false }
-"Mod+M" = { action = "workspace-set-layout toggle dwindle scrolling stacking", repeat = false }
+"Mod+M" = { action = "workspace-set-layout toggle scrolling dwindle stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
 "Mod+Shift+Z" = "window-toggle-scratchpad term"
