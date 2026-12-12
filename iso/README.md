@@ -2,7 +2,7 @@
 
 ISO de Arch (archiso) con el instalador TUI `porphyx-install` (`opt/porphyx/porphyx-installer`, whiptail con la paleta de Porphyx).
 archinstall solo actua como motor (`--silent`) para la base; despues `porphyx-stage` corre `porphyx setup` dentro del sistema
-instalado: escritorios (Umbriel y Labwc + Noctalia), apps y noctalia-greeter. Requiere internet y UEFI.
+instalado: Umbriel + Noctalia, el set fijo de apps (`essential-packages.txt`) y noctalia-greeter. Requiere internet y UEFI.
 
 | Archivo | Que es |
 |---|---|
@@ -13,4 +13,4 @@ instalado: escritorios (Umbriel y Labwc + Noctalia), apps y noctalia-greeter. Re
 | `overlay/opt/porphyx/` | porphyx-installer, porphyx-network (Wi-Fi/cable), porphyx-stage, plugin.py de archinstall, gpu-config.py |
 | `overlay/` (resto) | Launcher porphyx-install, motd, issue, os-release, tema de consola |
 
-Los menus de apps y escritorios (`select-apps.sh`, `select-desktop.sh`, `categories.conf`, `desktops.conf`) se archivan desde `porphyx/` al armar la ISO.
+El set fijo de apps (`essential-packages.txt`) se archiva desde `porphyx/` al armar la ISO. Los menus viejos (`select-apps.sh`, `select-desktop.sh`, `categories.conf`, `desktops.conf`) ya no forman parte del flujo.

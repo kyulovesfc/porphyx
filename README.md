@@ -49,7 +49,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 
 ## Boot, snapshots and Secure Boot
 
-**Bootloader.** systemd-boot only. The boot splash menu offers a black screen with no text on boot or shutdown (the default and recommended option), no splash, or the Plymouth themes `bgrt` and `fade-in`.
+**Bootloader.** systemd-boot only. The boot splash menu offers a black screen with no text on boot or shutdown (the default and recommended option) or no splash.
 
 **Kernels.** The Porphyx kernel (the CachyOS `linux-cachyos-eac` build) is always installed and is the default. It is signed and, with systemd-boot, includes Easy Anti-Cheat support. `linux-lts` is always installed as the safe fallback, and the Arch `linux` kernel is optional.
 
@@ -65,13 +65,13 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 |---|---|
 | Base | Arch Linux, systemd-boot, btrfs (with snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth |
 | Kernels | Porphyx EAC kernel (default), `linux-lts`, optionally the Arch `linux` kernel |
-| Desktops | Umbriel and Labwc, both with Noctalia and both preselected. They can be installed side by side |
+| Desktop | Umbriel with Noctalia, the only session. The installer does not ask for a desktop |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter, with a per-output blur on the greeter background |
 | Files | Luciole, Papirus icons |
 | Terminal | foot, zsh with oh-my-zsh, powerlevel10k, zoxide, eza and fzf |
 | Browser | Zen Browser |
-| Apps | Chosen by category in the installer: Internet, Multimedia, Development, Games, Graphics, Office, System and Utilities, or none at all with the terminal-only option. Shelly (pacman, AUR and Flatpak manager) is preselected |
+| Apps | A fixed essential set, no questions: Zen Browser, Zed, Wine, ArtCraft launcher and vim, plus mpv, imv, Luciole, foot and Noctalia. Anything else is up to you after the install |
 | Extras | flatpak, cava, cmatrix, lavat, tty-clock, playerctl |
 
 powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Umbriel, Noctalia and noctalia-greeter, Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`); Umbriel, Noctalia and Luciole are frozen builds of the official Arch packages. Flatseal, Spotify, LibreOffice and `linux-lts` come from the official Arch repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
