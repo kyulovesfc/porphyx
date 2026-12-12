@@ -79,19 +79,17 @@ sudo systemctl enable --now fstrim.timer paccache.timer || echo "WARNING: could 
 sudo install -Dm644 "$REPO/keyd/10-porphyx-sigterm.conf" /etc/systemd/system/keyd.service.d/10-porphyx-sigterm.conf
 sudo systemctl daemon-reload
 
-echo "== Umbriel (umbriel-git from the [porphyx] repo; if it fails, it is built from AUR) =="
+echo "== Umbriel (from the [porphyx] repo) =="
 sudo bash "$HERE/cachyos-repo.sh" --porphyx-only || echo "WARNING: could not add the [porphyx] repo" >&2
 if [ "$DE_HAS_UMBRIEL" = 1 ] && pacman -T umbriel xdg-desktop-portal-umbriel >/dev/null 2>&1; then
   echo "umbriel already installed, skipping."
-elif [ "$DE_HAS_UMBRIEL" = 1 ] && sudo pacman -Sy --needed --noconfirm umbriel-git xdg-desktop-portal-umbriel-git; then
+elif [ "$DE_HAS_UMBRIEL" = 1 ] && sudo pacman -Sy --needed --noconfirm umbriel xdg-desktop-portal-umbriel; then
   :
 elif [ "$DE_HAS_UMBRIEL" = 1 ]; then
-  echo "WARNING: [porphyx] not available, building umbriel-git from AUR" >&2
-  bash "$HERE/aur-install.sh" xdg-desktop-portal-umbriel-git || die "xdg-desktop-portal-umbriel-git not installed; umbriel-git needs it"
-  bash "$HERE/aur-install.sh" umbriel-git || die "umbriel-git not installed; there is no session without it"
+  die "umbriel and xdg-desktop-portal-umbriel could not be installed from the repos; there is no session without them"
 fi
 if [ "$NOCT" = 1 ]; then
-  sudo pacman -S --needed --noconfirm luciole-git lavat oh-my-zsh-git zsh-theme-powerlevel10k || echo "WARNING: luciole-git/lavat are not in the prebuilt repo, trying AUR" >&2
+  sudo pacman -S --needed --noconfirm luciole lavat oh-my-zsh-git zsh-theme-powerlevel10k || echo "WARNING: luciole/lavat are not in the prebuilt repo, trying AUR" >&2
 fi
 echo "== Flatpak (user) =="
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "WARNING: could not add flathub" >&2
@@ -99,11 +97,11 @@ for a in "${SEL_FLAT[@]}"; do
   flatpak install --user -y --noninteractive flathub "$a" || echo "WARNING: $a not installed" >&2
 done
 echo "== AUR: rest =="
-for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock luciole-git heroic-games-launcher-bin pear-desktop-bin; do
+for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock heroic-games-launcher-bin pear-desktop-bin; do
   # the prebuilt powerlevel10k from [cachyos] already provides what the -git package would build
   if [ "$p" = zsh-theme-powerlevel10k-git ] && pacman -T zsh-theme-powerlevel10k >/dev/null 2>&1; then continue; fi
   if [ "$NOCT" != 1 ]; then
-    case "$p" in oh-my-zsh-git|zsh-theme-powerlevel10k-git|lavat|tty-clock|luciole-git) continue ;; esac
+    case "$p" in oh-my-zsh-git|zsh-theme-powerlevel10k-git|lavat|tty-clock) continue ;; esac
   fi
   bash "$HERE/aur-install.sh" "$p" || echo "WARNING: $p not installed" >&2
 done
