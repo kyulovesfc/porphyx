@@ -44,7 +44,6 @@ noise = 0.03
 saturation = 1.0
 
 [layout]
-extent_presets = [0.333, 0.5, 1.0]
 mode = "scrolling"
 gap = 16
 
@@ -123,10 +122,6 @@ action = "overview-open"
 "Mod+Shift+T" = { action = "column-toggle-tabbed", repeat = false }
 "Mod+O" = { action = "overview-toggle", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
-"Mod+R" = { action = "window-cycle-primary-extent", repeat = false }
-"Mod+Shift+R" = { action = "window-cycle-primary-extent-back", repeat = false }
-"Mod+Ctrl+R" = { action = "window-cycle-secondary-extent", repeat = false }
-"Mod+Ctrl+Shift+R" = { action = "window-cycle-secondary-extent-back", repeat = false }
 "Mod+M" = { action = "workspace-set-layout toggle scrolling dwindle stacking", repeat = false }
 "Mod+Alt+T" = "layout-toggle-split"
 "Mod+Z" = "scratchpad-toggle term"
