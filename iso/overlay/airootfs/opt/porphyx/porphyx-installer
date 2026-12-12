@@ -150,15 +150,6 @@ PYBL
   return 0
 }
 
-step_kernels() {
-  local out on=OFF
-  if [ "$KERN_ARCH" = 1 ]; then on=ON; fi
-  out=$(wt --separate-output --title "Kernels" --checklist "The Porphyx kernel (CachyOS build) is always installed and is the default. It is signed and, with systemd-boot, includes Easy Anti-Cheat support.\n\nlinux-lts is always installed as the safe fallback.\n\nOptional extra kernel:" 19 78 1 \
-    arch "Arch Linux kernel (latest from Arch, no EAC support)" "$on") || return 1
-  case "$out" in *arch*) KERN_ARCH=1 ;; *) KERN_ARCH=0 ;; esac
-  return 0
-}
-
 step_user() {
   local out
   while :; do
@@ -226,7 +217,7 @@ Time zone:  $TZONE
 Disk:       $DISK ($DISK_SIZE) will be ERASED
 Layout:     $LAYOUT, swap: $SWAP
 Boot:       $boot, splash: $ply
-Kernels:    Porphyx (EAC) and LTS$([ "$KERN_ARCH" = 1 ] && echo " and Arch")
+Kernels:    Porphyx, Porphyx (EAC) and LTS
 
 Host:       $PX_HOSTNAME
 User:       $PX_USERNAME ($sudo_txt), shell: $SHELL_CHOICE
@@ -359,8 +350,8 @@ do_install() {
   if [ -f /mnt/etc/makepkg.conf ]; then
     sed -i '/^OPTIONS=/ s/ debug / !debug /' /mnt/etc/makepkg.conf
   fi
-  echo "== Kernels (Porphyx EAC and linux-lts) =="
-  PORPHYX_KERNEL_ARCH="$KERN_ARCH" bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
+  echo "== Kernels (Arch, Porphyx EAC and linux-lts) =="
+  bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the EAC/LTS kernels were not fully set up (see $LOGF)" >&2; fi
   # KYU-FINAL-EARLY: boot splash runs before the desktop stage, so a failed stage cannot skip it
   if [ "$PLY" = porphyx ] && [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
@@ -404,7 +395,7 @@ do_install() {
   case "$fsel" in 0) poweroff ;; 1) reboot ;; *) clear ;; esac
 }
 
-STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_kernels step_user step_summary)
+STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_user step_summary)
 i=0
 while [ "$i" -lt "${#STEPS[@]}" ]; do
   if "${STEPS[$i]}"; then

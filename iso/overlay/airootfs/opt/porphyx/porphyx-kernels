@@ -64,6 +64,13 @@ else
   warn "mirror.cachyos.org is not reachable (or cachyos-repo.sh is missing): the EAC kernel is not installed"
 fi
 
+# Shelly (from [cachyos]) needs the libalpm of cachyos/pacman: the [core] build lacks alpm_pkg_get_installed_db, and
+# [cachyos] is last in pacman.conf, so [core] wins unless the repo is named
+if [ "$REPO_OK" = 1 ]; then
+  echo "== pacman from [cachyos] (libalpm for Shelly)"
+  ch pacman -S --needed --noconfirm cachyos/pacman || warn "cachyos/pacman was not installed: Shelly will not open"
+fi
+
 # 3. Kernels. linux-lts comes from the official repos; the EAC kernel and its NVIDIA module from [cachyos]
 LTS_PKGS=(linux-lts)
 if [ "$NV" = 1 ]; then LTS_PKGS+=(nvidia-open-lts); fi
@@ -89,14 +96,12 @@ else
   RC=1
 fi
 
-# optional Arch Linux kernel (chosen in the installer)
+# Arch Linux kernel: always installed, no questions
 ARCH_OK=0
-if [ "${PORPHYX_KERNEL_ARCH:-0}" = 1 ]; then
-  ARCH_PKGS=(linux)
-  if [ "$NV" = 1 ]; then ARCH_PKGS+=(nvidia-open); fi
-  echo "== Arch Linux kernel"
-  if ch pacman -S --needed --noconfirm "${ARCH_PKGS[@]}"; then ARCH_OK=1; else RC=1; warn "the Arch Linux kernel was not installed"; fi
-fi
+ARCH_PKGS=(linux)
+if [ "$NV" = 1 ]; then ARCH_PKGS+=(nvidia-open); fi
+echo "== Arch Linux kernel"
+if ch pacman -S --needed --noconfirm "${ARCH_PKGS[@]}"; then ARCH_OK=1; else RC=1; warn "the Arch Linux kernel was not installed"; fi
 
 # archinstall built the linux-lts initramfs before the drop-in existed
 # Secure Boot (sbctl): llaves propias y firma de los kernels y del gestor de arranque.
@@ -209,7 +214,7 @@ print("entry:", os.path.basename(src))
 bad = False
 wrote_eac = False
 if env["MAKE_EAC"] == "1":
-    body = variant(lines, "linux-lts", "linux-cachyos-eac", base_title, env["EAC_OPTS"].split(), "10-eac")
+    body = variant(lines, "linux-lts", "linux-cachyos-eac", "Porphyx (EAC)", env["EAC_OPTS"].split(), "20-eac")
     if body:
         write("cachyos-eac.conf", body)
         wrote_eac = True
@@ -217,7 +222,7 @@ if env["MAKE_EAC"] == "1":
         print("WARNING: unexpected archinstall entry format, no EAC entry")
         bad = True
 if env["MAKE_ARCH"] == "1":
-    body = variant(lines, "linux-lts", "linux", base_title + " (Arch kernel)", [], "20-linux")
+    body = variant(lines, "linux-lts", "linux", "Porphyx", [], "10-linux")
     if body:
         write("linux.conf", body)
     else:

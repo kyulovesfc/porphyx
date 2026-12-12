@@ -80,11 +80,74 @@ fi
 if [ "$NOCT" = 1 ]; then
   sudo pacman -S --needed --noconfirm luciole lavat oh-my-zsh-git zsh-theme-powerlevel10k || echo "WARNING: luciole/lavat are not in the prebuilt repo, trying AUR" >&2
 fi
-echo "== Flatpak (user) =="
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "WARNING: could not add flathub" >&2
+echo "== Flatpak (system: Shelly reads the system installation) =="
+sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "WARNING: could not add flathub" >&2
+sudo flatpak update --appstream --system || echo "WARNING: could not sync the flathub catalog" >&2
 for a in "${SEL_FLAT[@]}"; do
-  flatpak install --user -y --noninteractive flathub "$a" || echo "WARNING: $a not installed" >&2
+  sudo flatpak install --system -y --noninteractive flathub "$a" || echo "WARNING: $a not installed" >&2
 done
+# Shelly ships with Flatpak support off
+SJ="$HOME/.config/shelly/settings.json"
+mkdir -p "$(dirname "$SJ")"
+if [ -f "$SJ" ]; then
+  sed -i 's/"FlatPackEnabled": *false/"FlatPackEnabled": true/' "$SJ"
+else
+  cat > "$SJ" <<'SHELLYJSON'
+{
+  "Culture": "",
+  "NewInstall": false,
+  "NoConfirm": false,
+  "AurEnabled": true,
+  "AurWarningConfirmed": true,
+  "AtollAurEnabled": false,
+  "AppImageUpgradeAllRecheck": false,
+  "AppImageEnabled": false,
+  "FlatPackEnabled": true,
+  "FirmwareEnabled": false,
+  "RecommendedEnabled": true,
+  "ShellyIconsEnabled": true,
+  "ShellySearchEnabled": false,
+  "DefaultPageDropDown": "packages",
+  "NavMode": "sidebar",
+  "ThemeMode": "shelly",
+  "ThemeVariant": "follow_system",
+  "UseSystemTitlebar": false,
+  "RoundedWindowCorners": true,
+  "WindowLastWidth": 1650,
+  "WindowLastHeight": 1027,
+  "PackageInstallView": "grid",
+  "PackageManagementCascadeDelete": true,
+  "PackageManagementRemoveConfigs": false,
+  "PackageManagementRemoveOptionalDeps": true,
+  "PackageInstallUpgrade": false,
+  "PackageInstallShowHidden": false,
+  "PackageInstallShowExplicitOnly": false,
+  "PackageInstallShowDependsOnly": false,
+  "PackageInstallShowDetailPane": false,
+  "AurInstallUseChroot": false,
+  "AurInstallRunChecks": false,
+  "AurInstallShowDetailPane": false,
+  "AurInstallDisableDevel": false,
+  "AurRemoveCascadeDelete": true,
+  "AurUpdateRunChecks": false,
+  "AurUpdateShowHidden": false,
+  "SearchShowDetailPane": false,
+  "TableColumns": [],
+  "TrayEnabled": true,
+  "TrayAutoStart": false,
+  "TrayCheckIntervalHours": 72,
+  "UseSymbolicTray": true,
+  "TrayIconPath": "",
+  "TrayUpdatesIconPath": "",
+  "UseUiForUpdate": false,
+  "TerminalForUpdate": "",
+  "UseWeeklySchedule": false,
+  "TrayRunAsCron": true,
+  "DaysOfWeek": [],
+  "Time": "00:00"
+}
+SHELLYJSON
+fi
 echo "== AUR: rest =="
 for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock; do
   # the prebuilt powerlevel10k from [cachyos] already provides what the -git package would build
