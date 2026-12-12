@@ -236,8 +236,8 @@ Host:       $PX_HOSTNAME
 User:       $PX_USERNAME ($sudo_txt), shell: $SHELL_CHOICE
 Root:       $root_txt
 
-Desktops:   $desk
-Apps:       $apps selected
+Desktop:    Umbriel + Noctalia
+Apps:       essential set (fixed)
 
 Erase $DISK and install Porphyx Linux?" 25 74
 }
@@ -408,7 +408,7 @@ do_install() {
   case "$fsel" in 0) poweroff ;; 1) reboot ;; *) clear ;; esac
 }
 
-STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_kernels step_user step_desktops step_apps step_summary)
+STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_kernels step_user step_summary)
 i=0
 while [ "$i" -lt "${#STEPS[@]}" ]; do
   if "${STEPS[$i]}"; then

@@ -37,22 +37,11 @@ echo "ok"
 
 echo "== Official packages =="
 mapfile -t PKGS < <(sed "s/#.*//" "$HERE/official-packages.txt" | tr -s " \t" "\n" | grep -v "^$")
-# KYU-SAVED-SELECTION: apps and desktops chosen in the installer (PORPHYX_RESELECT=1 to choose again)
-SELFILE=/var/lib/porphyx/selection.env
-if [ -z "${PORPHYX_RESELECT:-}" ] && [ -r "$SELFILE" ]; then
-  . "$SELFILE"
-  echo "Using the selection saved by the installer."
-fi
-# KYU-APPS: optional apps by category (categories.conf)
-. "$HERE/select-apps.sh"
-select_apps
-# KYU-AUR-APPS: entries prefixed with aur: in categories.conf are built from the AUR
-SEL_AUR=(); SEL_FLAT=(); _off=()
-for _p in "${SEL[@]}"; do case "$_p" in aur:*) SEL_AUR+=("${_p#aur:}") ;; flatpak:*) SEL_FLAT+=("${_p#flatpak:}") ;; *) _off+=("$_p") ;; esac; done
-SEL=("${_off[@]}")
-# KYU-DESKTOP: choose the desktop environment (desktops.conf); Umbriel + Noctalia is the default
-. "$HERE/select-desktop.sh"
-select_desktop
+# KYU-ESSENTIAL: fixed app set and Umbriel only, no questions (essential-packages.txt)
+mapfile -t SEL < <(sed "s/#.*//" "$HERE/essential-packages.txt" | tr -s " \t" "\n" | grep -v "^$")
+SEL_AUR=(); SEL_FLAT=()
+DE_LIST=(umbriel); DE_CHOICE=umbriel; DE_PKGS=(); DE_DM_SERVICE=""; DE_NOCT_FIRST=umbriel; DE_HAS_UMBRIEL=1
+echo "Essential set: ${SEL[*]}"
 NOCT=0
 if [ -n "$DE_NOCT_FIRST" ]; then NOCT=1; fi
 if [ "$NOCT" = 1 ]; then mapfile -t -O "${#PKGS[@]}" PKGS < <(sed "s/#.*//" "$HERE/noctalia-packages.txt" | tr -s " \t" "\n" | grep -v "^$"); fi
@@ -97,7 +86,7 @@ for a in "${SEL_FLAT[@]}"; do
   flatpak install --user -y --noninteractive flathub "$a" || echo "WARNING: $a not installed" >&2
 done
 echo "== AUR: rest =="
-for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock heroic-games-launcher-bin pear-desktop-bin; do
+for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock; do
   # the prebuilt powerlevel10k from [cachyos] already provides what the -git package would build
   if [ "$p" = zsh-theme-powerlevel10k-git ] && pacman -T zsh-theme-powerlevel10k >/dev/null 2>&1; then continue; fi
   if [ "$NOCT" != 1 ]; then
