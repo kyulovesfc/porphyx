@@ -34,7 +34,7 @@ Once the base system is installed, the installer runs the desktop stage (`porphy
 
 If the desktop stage reports errors, the base system is already installed. Log in on the TTY with your user and run `porphyx setup` again; the log path is shown by the installer.
 
-Optional variables for `porphyx setup`: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE`, `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs), `PORPHYX_DESKTOP="umbriel labwc"` (or `none`), `PORPHYX_APPS`, `PORPHYX_DEFAULTS=1` (skip the menus) and `PORPHYX_RESELECT=1` (choose again instead of using the saved selection).
+Optional variables for `porphyx setup`: `PORPHYX_REPO` (clone location, default `~/porphyx`), `PORPHYX_AUR_CACHE` and `PORPHYX_ASSUME_YES=1` (build AUR packages without showing the PKGBUILDs).
 
 ### On an existing Arch install
 
