@@ -143,11 +143,7 @@ PYBL
     if [ -n "$was_boot" ]; then dflt="$prev_ply"; fi
     for k in "${ply[@]}"; do if [ "$k" = bgrt ]; then base_ply=bgrt; fi; done
     items=(porphyx "Black screen: no text on boot or shutdown (recommended)" none "No boot splash")
-    for t in bgrt fade-in; do
-      for k in "${ply[@]}"; do if [ "$k" = "$t" ]; then items+=("$k" "Plymouth theme: $k"); fi; done
-    done
-    for k in "${ply[@]}"; do case "$k" in bgrt|fade-in) ;; *) items+=("$k" "Plymouth theme: $k") ;; esac; done
-    out=$(wt --title "Boot splash" --default-item "$dflt" --menu "Plymouth boot splash" 15 74 6 "${items[@]}") || return 1
+    out=$(wt --title "Boot splash" --default-item "$dflt" --menu "Plymouth boot splash" 12 74 2 "${items[@]}") || return 1
     if [ "$out" != none ]; then PLY="$out"; PLY_ARCH="$out"; fi
     if [ "$out" = porphyx ]; then PLY_ARCH="$base_ply"; fi
   fi
