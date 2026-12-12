@@ -51,7 +51,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 
 **Bootloader.** systemd-boot only. The boot splash menu offers a black screen with no text on boot or shutdown (the default and recommended option) or no splash.
 
-**Kernels.** The Porphyx kernel (the CachyOS `linux-cachyos-eac` build) is always installed and is the default. It is signed and, with systemd-boot, includes Easy Anti-Cheat support. `linux-lts` is always installed as the safe fallback, and so is the Arch `linux` kernel. The boot menu lists `Porphyx` (Arch kernel), `Porphyx (EAC)` and the LTS entry, in that order; `Porphyx (EAC)` stays the default.
+**Kernels.** The Porphyx (EAC) kernel (the CachyOS `linux-cachyos-eac` build) is always installed and is the default. It is signed and, with systemd-boot, includes Easy Anti-Cheat support. `linux-lts` is always installed as the safe fallback, and so is the Arch `linux` kernel. The boot menu lists `Porphyx` (Arch kernel), `Porphyx (EAC)` and the LTS entry, in that order; `Porphyx (EAC)` stays the default.
 
 **Snapshots.** On btrfs the installer creates the subvolumes `@`, `@home`, `@log`, `@pkg` and `@.snapshots` and configures snapper: 3 daily, 1 weekly and 1 monthly snapshot, plus an initial one after the first boot. Snapshots show up as systemd-boot entries. A snapshot boots as a writable overlay in RAM, so changes made while booted from one are not kept.
 
