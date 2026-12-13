@@ -51,7 +51,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 
 **Bootloader.** systemd-boot only. The boot splash menu offers a black screen with no text on boot or shutdown (the default and recommended option) or no splash.
 
-**Kernels.** The Porphyx (EAC) kernel (the CachyOS `linux-cachyos-eac` build) is always installed and is the default. It is signed and, with systemd-boot, includes Easy Anti-Cheat support. `linux-lts` is always installed as the safe fallback, and so is the Arch `linux` kernel. The boot menu lists `Porphyx` (Arch kernel), `Porphyx (EAC)` and the LTS entry, in that order; `Porphyx (EAC)` stays the default.
+**Kernels.** The Porphyx (EAC) kernel (the CachyOS `linux-cachyos-eac` build) is always installed. It is signed and, with systemd-boot, includes Easy Anti-Cheat support. `linux-lts` is always installed as the safe fallback, and so is the Arch `linux` kernel. The boot menu lists `Porphyx` (Arch kernel), `Porphyx (EAC)` and the LTS entry, in that order; `Porphyx` (Arch kernel) is the default; pick `Porphyx (EAC)` for games that use Easy Anti-Cheat.
 
 **Snapshots.** On btrfs the installer creates the subvolumes `@`, `@home`, `@log`, `@pkg` and `@.snapshots` and configures snapper: 3 daily, 1 weekly and 1 monthly snapshot, plus an initial one after the first boot. Snapshots show up as systemd-boot entries. A snapshot boots as a writable overlay in RAM, so changes made while booted from one are not kept.
 
@@ -64,7 +64,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 | Layer | Component |
 |---|---|
 | Base | Arch Linux, systemd-boot, btrfs (with snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth |
-| Kernels | Arch `linux`, Porphyx EAC kernel (default), `linux-lts` |
+| Kernels | Arch `linux` (default), Porphyx EAC kernel, `linux-lts` |
 | Desktop | Umbriel with Noctalia, the only session. The installer does not ask for a desktop |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter, with a per-output blur on the greeter background |

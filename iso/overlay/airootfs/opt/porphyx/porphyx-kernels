@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# porphyx-kernels - repos and kernels of the freshly installed system: CachyOS EAC kernel (default) and linux-lts (safe entry).
+# porphyx-kernels - repos and kernels of the freshly installed system: Arch linux (default), CachyOS EAC kernel and linux-lts (safe entry).
 # Usage: porphyx-kernels [root]   (default /mnt). Only acts on systemd-boot; it never stops the install, it reports and returns 1.
 set -uo pipefail
 ROOT="${1:-/mnt}"
@@ -213,6 +213,7 @@ print("entry:", os.path.basename(src))
 
 bad = False
 wrote_eac = False
+wrote_arch = False
 if env["MAKE_EAC"] == "1":
     body = variant(lines, "linux-lts", "linux-cachyos-eac", "Porphyx (EAC)", env["EAC_OPTS"].split(), "20-eac")
     if body:
@@ -225,18 +226,24 @@ if env["MAKE_ARCH"] == "1":
     body = variant(lines, "linux-lts", "linux", "Porphyx", [], "10-linux")
     if body:
         write("linux.conf", body)
+        wrote_arch = True
     else:
         print("WARNING: unexpected archinstall entry format, no Arch kernel entry")
         bad = True
-if env["SET_DEFAULT"] == "1" and wrote_eac:
+dflt = None
+if wrote_arch:
+    dflt = "linux.conf"
+elif env["SET_DEFAULT"] == "1" and wrote_eac:
+    dflt = "cachyos-eac.conf"
+if dflt:
     txt = open(loader).read() if os.path.exists(loader) else ""
     if re.search(r"^default\s", txt, re.M):
-        txt = re.sub(r"^default\s.*$", "default cachyos-eac.conf", txt, flags=re.M)
+        txt = re.sub(r"^default\s.*$", "default " + dflt, txt, flags=re.M)
     else:
-        txt = "default cachyos-eac.conf\n" + txt
+        txt = "default " + dflt + "\n" + txt
     with open(loader, "w") as fh:
         fh.write(txt if txt.endswith("\n") else txt + "\n")
-    print("default entry: cachyos-eac.conf")
+    print("default entry:", dflt)
 sys.exit(1 if bad else 0)
 PYEOF
 if [ "$?" -ne 0 ]; then RC=1; warn "could not write the boot entries"; fi
