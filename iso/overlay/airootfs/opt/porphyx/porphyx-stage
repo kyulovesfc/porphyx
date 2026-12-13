@@ -6,7 +6,9 @@ U="${1:-}"
 ROOT="${PX_ROOT:-/mnt}"
 # The ISO records the commit it was built from; the stage installs exactly that code
 COMMIT="$(cat "$(dirname "$(readlink -f "$0")")/porphyx-commit" 2>/dev/null || true)"
-REPO_URL="${PORPHYX_REPO_URL:-https://github.com/kyulovesfc/porphyx}"
+# An ISO built with PX_REPO_URL records that URL in repo-url (test builds); PORPHYX_REPO_URL still wins
+RU="$(cat "$(dirname "$(readlink -f "$0")")/repo-url" 2>/dev/null || true)"
+REPO_URL="${PORPHYX_REPO_URL:-${RU:-https://github.com/kyulovesfc/porphyx}}"
 [ -n "$U" ] || { echo "usage: porphyx-stage <username>" >&2; exit 2; }
 [ -d "$ROOT/home/$U" ] || { echo "ERROR: $ROOT/home/$U does not exist" >&2; exit 2; }
 # OOM guard: rustc (ArtCraft) needs several GB and the live system has no swap
