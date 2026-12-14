@@ -256,6 +256,9 @@ done
 if [ -f "$LOADER" ]; then grep '^default' "$LOADER" | sed 's/^/  loader.conf: /'; fi
 df -h "$ROOT/boot" 2>/dev/null | tail -n 1 | sed 's/^/  ESP: /'
 if [ "$MAKE_EAC" = 1 ]; then
-  echo "EAC: Easy Anti-Cheat also needs Secure Boot with the CachyOS EAC CA enrolled (manual step, Setup Mode). Without it the kernel still boots."
+  echo "EAC: Easy Anti-Cheat also needs Secure Boot with the CachyOS EAC CA enrolled. Without it the kernel still boots."
+  echo "     1) In the BIOS, put the firmware in Setup Mode (clear the Secure Boot keys) and keep Secure Boot enabled."
+  echo "     2) Boot Porphyx and run: sudo porphyx-secureboot"
+  echo "     3) Reboot and check with: sudo porphyx-secureboot --check"
 fi
 exit "$RC"
