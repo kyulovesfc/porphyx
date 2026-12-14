@@ -59,6 +59,23 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 
 **GPU.** The installer detects NVIDIA, AMD, Intel and virtio GPUs and adjusts the driver packages and services to what it finds.
 
+## Porphyx tools
+
+Commands you run yourself on an installed system. Each one with `--check` only reports what it would do.
+
+| Command | What it does | What it does not touch |
+|---|---|---|
+| `porphyx sync [--check]` | Runs `git pull --ff-only` in `~/porphyx` and re-applies the repo's user config to `~/.config`: Noctalia (palettes, templates, config files), Umbriel (config and effects), foot, and Zed and mpv when installed. Then it validates both configs, reloads the Noctalia palette and templates, and restores its backups if a validation fails. Every file it replaces is first copied next to it as `.bak.<timestamp>`. | Packages, `sudo`, `/etc`, gsettings, Noctalia's `settings.toml` (your UI choices), `outputs.toml` and `zz-lockscreen.toml` (they depend on your monitors). |
+| `porphyx setup` | Installs the packages and dotfiles of the second stage (runs `install.sh`) and installs the `porphyx` command itself in `/usr/local/bin`. Run it as your user, not as root. | Disk layout, bootloader and kernels. |
+| `sudo porphyx-secureboot [--check]` | Enrolls the Porphyx, Microsoft and CachyOS EAC CA keys with `sbctl`, so Easy Anti-Cheat works with the EAC kernel. It refuses to enroll if a boot file is unsigned. | The BIOS: you must put the firmware in Setup Mode yourself. |
+| `sudo porphyx-patch [--check]` | Brings an already installed system (btrfs + systemd-boot) up to what a clean install ships: Plymouth theme, initramfs hooks, snapshots with boot entries, sbctl signing and ESP permissions. Idempotent. Lives in `/opt/porphyx` on the ISO. | Packages and `/home`. |
+| `porphyx-arduino` | Installs Arduino IDE 2 from the AUR on demand. Optional `PORPHYX_ARDUINO_PIN=<AUR commit>` pins a version. | The base install: Arduino is not part of it. |
+| `rotate-backups.sh [N]` | Keeps only the N most recent backups per base file (default 3). Handy for the `.bak.*` files that `sync` and `install.sh` leave behind. | Anything that is not a backup. |
+
+**Snapshots.** `snapper` works as usual (`snapper list`, `sudo snapper -c root create --description "..."`). The boot entries for the latest snapshots are regenerated automatically, so there is nothing to run by hand.
+
+**Getting repo changes without a new ISO.** The installer pins the commit the ISO was built from. After installing, `porphyx sync` brings in later config changes (palette, keybinds, Noctalia settings). Changes to packages, the installer or the kernels still need a new ISO or `porphyx-patch`.
+
 ## What is included
 
 | Layer | Component |
