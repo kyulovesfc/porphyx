@@ -182,6 +182,15 @@ else
   echo "foot already installed, skipping pacman."
 fi
 backup_and_copy "$REPO_DIR/config/foot" "$HOME/.config/foot"
+# KYU-FONTS: OpenDyslexic por defecto (fontconfig para sans/serif/mono; gsettings para apps GTK y la UI de Zen)
+backup_and_copy "$REPO_DIR/config/fontconfig" "$HOME/.config/fontconfig"
+fc-cache -f >/dev/null 2>&1 || true
+if command -v gsettings >/dev/null 2>&1; then
+  gfont() { if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then gsettings set org.gnome.desktop.interface "$@"; else dbus-run-session -- gsettings set org.gnome.desktop.interface "$@"; fi; }
+  gfont font-name 'OpenDyslexic Nerd Font 11' || true
+  gfont document-font-name 'OpenDyslexic Nerd Font 11' || true
+  gfont monospace-font-name 'OpenDyslexicM Nerd Font Mono 11' || true
+fi
 # KYU-FOOT-SEED: tema inicial; noctalia lo regenera. Sin el, foot falla si noctalia aun no lo genero.
 mkdir -p "$HOME/.config/foot/themes"
 [ -f "$HOME/.config/foot/themes/noctalia" ] || cp "$REPO_DIR/assets/foot-theme-noctalia.seed" "$HOME/.config/foot/themes/noctalia"
