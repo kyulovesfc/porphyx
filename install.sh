@@ -30,7 +30,7 @@ if [ -f "$HOME/.config/noctalia/config.toml" ]; then
 fi
 
 # KYU-PALETTE-INSTALL
-# Paleta Kyu_Pallete y config completa de Noctalia (rutas /home/kyu resueltas a $HOME).
+# Paleta Porphyx y config completa de Noctalia (rutas /home/kyu resueltas a $HOME).
 # Cursor Skyrim (assets/cursors) -> ~/.local/share/icons; no pisa una instalacion existente
 mkdir -p "$HOME/.local/share/icons"
 for d in "$REPO_DIR"/assets/cursors/*/; do

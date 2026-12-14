@@ -136,7 +136,7 @@ umbriel_audio_provider_enabled = true
 [theme]
 builtin = "Noctalia"
 community_palette = "Oxocarbon"
-custom_palette = "Kyu_Pallete"
+custom_palette = "Porphyx"
 mode = "dark"
 shell_mode = "dark"
 source = "custom"
