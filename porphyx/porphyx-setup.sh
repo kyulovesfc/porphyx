@@ -177,6 +177,8 @@ trap 'rm -rf "$TMPBIN"' EXIT
 } > "$TMPBIN/paru"
 chmod +x "$TMPBIN/paru"
 
+# porphyx command (setup, sync) in the system PATH, same commit as the repo
+sudo install -Dm755 "$REPO/porphyx/porphyx" /usr/local/bin/porphyx || echo "WARNING: could not install /usr/local/bin/porphyx" >&2
 echo "== Dotfiles, Noctalia and Umbriel (install.sh) =="
 if [ "$NOCT" = 1 ]; then
   PORPHYX_SESSIONS="${DE_LIST[*]}" PORPHYX_SESSION="$DE_NOCT_FIRST" PATH="$TMPBIN:$PATH" bash "$REPO/install.sh"
