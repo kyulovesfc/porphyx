@@ -38,7 +38,7 @@
         "white": "#ffffff"
       },
       "foreground": "#e8e4ec",
-      "background": "#131214",
+      "background": "#000000",
       "selectionFg": "#ffffff",
       "selectionBg": "#8d00b5",
       "cursorText": "#131214",
