@@ -13,4 +13,4 @@ instalado: Umbriel + Noctalia, el set fijo de apps (`essential-packages.txt`) y 
 | `overlay/opt/porphyx/` | porphyx-installer, porphyx-network (Wi-Fi/cable), porphyx-stage, plugin.py de archinstall, gpu-config.py |
 | `overlay/` (resto) | Launcher porphyx-install, motd, issue, os-release, tema de consola |
 
-El set fijo de apps (`essential-packages.txt`) se archiva desde `porphyx/` al armar la ISO. Los menus viejos (`select-apps.sh`, `select-desktop.sh`, `categories.conf`, `desktops.conf`) ya no forman parte del flujo.
+El set fijo de apps (`essential-packages.txt`) se archiva desde `porphyx/` al armar la ISO.

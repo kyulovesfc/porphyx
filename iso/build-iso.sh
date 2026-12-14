@@ -16,7 +16,7 @@ sed -i 's|^iso_name=.*|iso_name="porphyx"|; s|^iso_application=.*|iso_applicatio
 
 A="$W/profile/airootfs/opt/porphyx"
 mkdir -p "$A"
-git -C "$REPO_DIR" archive --format=tar HEAD porphyx/porphyx porphyx/select-apps.sh porphyx/select-desktop.sh porphyx/categories.conf porphyx/desktops.conf porphyx/essential-packages.txt porphyx/cachyos-repo.sh | tar -x -C "$A" --strip-components=1
+git -C "$REPO_DIR" archive --format=tar HEAD porphyx/porphyx porphyx/essential-packages.txt porphyx/cachyos-repo.sh | tar -x -C "$A" --strip-components=1
 git -C "$REPO_DIR" rev-parse HEAD > "$A/porphyx-commit"
 # PX_REPO_URL (test builds): the stage clones from this URL instead of GitHub, e.g. a local git daemon
 [ -z "${PX_REPO_URL:-}" ] || printf '%s\n' "$PX_REPO_URL" > "$A/repo-url"

@@ -183,28 +183,6 @@ step_user() {
   return 0
 }
 
-step_desktops() {
-  unset PORPHYX_DESKTOP
-  . "$HERE/select-desktop.sh"
-  if [ "$DESK_DONE" = 1 ]; then PORPHYX_PRESEL_DESKTOP="${DE_LIST[*]:-none}"; fi
-  select_desktop >/dev/null
-  unset PORPHYX_PRESEL_DESKTOP
-  DESK_DONE=1
-  if [ "${#DE_LIST[@]}" -eq 0 ]; then msg "Desktop" "No desktop? Alrighty..." 7 40; fi
-  return 0
-}
-
-step_apps() {
-  unset PORPHYX_APPS
-  . "$HERE/select-apps.sh"
-  if [ "$APPS_DONE" = 1 ]; then PORPHYX_PRESEL_SET=1; PORPHYX_PRESEL_APPS="${SEL[*]:-}"; fi
-  SEL=()
-  select_apps >/dev/null
-  unset PORPHYX_PRESEL_SET PORPHYX_PRESEL_APPS
-  APPS_DONE=1
-  return 0
-}
-
 step_summary() {
   local boot="$BOOT" ply="${PLY:-none}" desk apps="${#SEL[@]}" root_txt sudo_txt
   if [ "${#DE_LIST[@]}" -gt 0 ]; then desk="main ${DE_LIST[0]}; extra ${DE_LIST[*]:1}"; else desk="none"; fi
