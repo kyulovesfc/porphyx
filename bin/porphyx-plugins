@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # porphyx-plugins: habilita una sola vez los plugins de Noctalia del setup.
 # Corre desde el hook started del overlay. Si algo falla no deja marcador y reintenta al siguiente arranque.
+# En el primer arranque puede no haber red: espera hasta ~10 min a que las fuentes se clonen, forzando update.
 set -u
 if [ -z "${PORPHYX_BG:-}" ]; then
   PORPHYX_BG=1 setsid "$0" "$@" >/dev/null 2>&1 &
@@ -14,6 +15,20 @@ command -v noctalia >/dev/null 2>&1 || exit 0
 for _ in $(seq 1 60); do
   noctalia msg plugins list >/dev/null 2>&1 && break
   sleep 1
+done
+missing() {
+  local l p
+  l=$(noctalia msg plugins list 2>/dev/null) || return 0
+  for p in "${PLUGINS[@]}"; do printf '%s\n' "$l" | grep -q "^$p " || return 0; done
+  return 1
+}
+for i in $(seq 1 60); do
+  missing || break
+  if [ $((i % 3)) -eq 1 ]; then
+    noctalia msg plugins update official >/dev/null 2>&1
+    noctalia msg plugins update community >/dev/null 2>&1
+  fi
+  sleep 10
 done
 LIST=$(noctalia msg plugins list 2>/dev/null) || exit 0
 fail=0

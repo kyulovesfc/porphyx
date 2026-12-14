@@ -485,7 +485,7 @@ frame_rate = 144
 
 [plugins]
 auto_update = "all"
-enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "notoxus/media-island", "noctalia/world_clock" ]
+enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "noctalia/world_clock" ]
 
     [[plugins.source]]
     enabled = true

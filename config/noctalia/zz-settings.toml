@@ -105,14 +105,8 @@ hide_delay_ms = 1000
 [plugin_settings."noctalia/world_clock"]
 text_size = "small"
 
-[plugin_settings."notoxus/media-island"]
-auto_show = false
-island_layer = "overlay"
-island_position = "bottom_left"
-preview_seconds = 1
-
 [plugins]
-enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "notoxus/media-island", "noctalia/world_clock" ]
+enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "noctalia/world_clock" ]
 
 [shell]
 avatar_path = "/home/kyu/Pictures/Wallpapers/Porphyx_PFP.png"
