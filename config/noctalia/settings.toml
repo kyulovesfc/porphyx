@@ -68,6 +68,7 @@ time_format = "{:%-I:%M:%S%p}"
     open_near_click_control_center = false
 
 [theme.templates]
+builtin_ids = [ "btop", "cava", "foot", "luciole", "qt", "umbriel" ]
 community_ids = [ "zen-browser", "vscode", "zed", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
 
 [wallpaper.default]
