@@ -321,6 +321,11 @@ if [ -f "$SOBER_CFG" ]; then
   fi
 fi
 
+# KYU-BTOP-CONFIG: Noctalia solo selecciona el tema de btop si btop.conf ya existe; se siembra con el tema noctalia
+if pacman -Q btop >/dev/null 2>&1 && [ ! -f "$HOME/.config/btop/btop.conf" ]; then
+  mkdir -p "$HOME/.config/btop"
+  printf '#? Config file for btop v. %s\n\ncolor_theme = "noctalia"\n' "$(pacman -Q btop | awk '{print $2}' | sed 's/-[0-9]*$//')" > "$HOME/.config/btop/btop.conf"
+fi
 # KYU-CAVA-CONFIG: el template de noctalia exige que exista ~/.config/cava/config
 mkdir -p "$HOME/.config/cava"
 [ -f "$HOME/.config/cava/config" ] || printf '[general]\n' > "$HOME/.config/cava/config"
