@@ -9,12 +9,16 @@ sed -i 's|^iso_publisher=.*|iso_publisher="Porphyx Linux <https://github.com/kyu
 sed -i 's|^iso_label=.*|iso_label="PORPHYX_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|' "$P/profiledef.sh"
 grep -q '^iso_label="PORPHYX_' "$P/profiledef.sh" || { echo "ERROR: no pude fijar iso_label" >&2; exit 1; }
 grep -qx fastfetch "$P/packages.x86_64" || printf '\nfastfetch\n' >> "$P/packages.x86_64"
-W="$SRC/assets/wallpapers/splash.png"
-if command -v magick >/dev/null 2>&1 && [[ -f "$W" ]]; then
-  magick "$W" -resize 640x480^ -gravity center -extent 640x480 "$P/syslinux/splash.png"
-else
-  echo "AVISO: sin magick o sin wallpaper, se deja el splash original"
-fi
+# KYU-SPLASH-BLACK: splash BIOS negro puro y minimalista (PNG 640x480 en escala de grises, sin dependencias)
+python3 - "$P/syslinux/splash.png" <<'PYEOF'
+import struct, zlib, sys
+w, h = 640, 480
+def chunk(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+raw = b"".join(b"\x00" + b"\x00" * w for _ in range(h))
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+open(sys.argv[1], "wb").write(png)
+PYEOF
 echo "branding aplicado"
 
 # KYU-BUILD-MIRRORS: el build usa mirrors rapidos (el primero del mirrorlist del host puede ser lento)
