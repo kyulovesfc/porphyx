@@ -68,6 +68,8 @@ put_dir "$C/umbriel/effects" "$U/effects"
 
 echo "== foot, Zed, mpv =="
 put_dir "$C/foot" "$HOME/.config/foot"
+put_dir "$C/fontconfig" "$HOME/.config/fontconfig"
+[ "$DRY" = 1 ] || fc-cache -f >/dev/null 2>&1 || true
 if command -v zeditor >/dev/null 2>&1; then put_dir "$C/zed" "$HOME/.config/zed"; fi
 if command -v mpv >/dev/null 2>&1; then put_dir "$C/mpv" "$HOME/.config/mpv"; fi
 
