@@ -6,6 +6,8 @@ sed -i 's/Arch Linux install medium/Porphyx Linux installer/g' "$P"/efiboot/load
 sed -i 's/^MENU TITLE Arch Linux/MENU TITLE Porphyx Linux/' "$P/syslinux/archiso_head.cfg"
 sed -i 's/#9033ccff/#90d64ffd/; /MENU COLOR border/ s/#40ffffff/#60d64ffd/; /MENU COLOR sel/ s/#20ffffff/#a09900cc/' "$P/syslinux/archiso_head.cfg"
 sed -i 's|^iso_publisher=.*|iso_publisher="Porphyx Linux <https://github.com/kyulovesfc/porphyx>"|' "$P/profiledef.sh"
+sed -i 's|^iso_label=.*|iso_label="PORPHYX_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"|' "$P/profiledef.sh"
+grep -q '^iso_label="PORPHYX_' "$P/profiledef.sh" || { echo "ERROR: no pude fijar iso_label" >&2; exit 1; }
 grep -qx fastfetch "$P/packages.x86_64" || printf '\nfastfetch\n' >> "$P/packages.x86_64"
 W="$SRC/assets/wallpapers/splash.png"
 if command -v magick >/dev/null 2>&1 && [[ -f "$W" ]]; then
