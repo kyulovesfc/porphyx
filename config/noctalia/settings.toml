@@ -68,8 +68,8 @@ time_format = "{:%-I:%M:%S%p}"
     open_near_click_control_center = false
 
 [theme.templates]
-builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "qt", "umbriel" ]
-community_ids = [ "zen-browser", "vscode", "zed", "heroiclauncher", "prismlauncher", "fastfetch", "papirus-icons", "thunar" ]
+builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "umbriel" ]
+community_ids = [ "zen-browser", "zed", "fastfetch", "papirus-icons" ]
 
 [wallpaper.default]
 path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"

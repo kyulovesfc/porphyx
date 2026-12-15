@@ -735,8 +735,8 @@ source = "custom"
 wallpaper_scheme = "dysfunctional"
 
     [theme.templates]
-    builtin_ids = [ "cava", "kitty", "umbriel" ]
-    community_ids = [ "zen-browser", "vscode" ]
+    builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "umbriel" ]
+    community_ids = [ "zen-browser", "zed", "fastfetch", "papirus-icons" ]
     enable_builtin_templates = true
     enable_community_templates = true
 
