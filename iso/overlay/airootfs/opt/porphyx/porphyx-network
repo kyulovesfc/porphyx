@@ -50,13 +50,13 @@ pick_keyboard() {
   local cur out k def samp typed; local -a km=() items=()
   cur=$(cat /run/porphyx/keymap 2>/dev/null)
   [ -n "$cur" ] || cur=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | head -1)
-  [ -n "$cur" ] || cur=la-latin1
+  [ -n "$cur" ] || cur=us
   samp="! @ # \$ % & / ( ) = ? ' ; : _ - + * [ ] { }"
   while :; do
     def="$cur"
     case "$def" in la-latin1|us|es|br-abnt2|uk) ;; *) def=other ;; esac
     out=$(wt --title "Keyboard" --default-item "$def" --cancel-button "Quit" --menu "Keyboard layout (used for the Wi-Fi password and the installer)" 19 66 6 \
-      la-latin1 "Latin American" us "US English" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
+      us "US English" la-latin1 "Latin American" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
     if [ "$out" = other ]; then
       items=()
       mapfile -t km < <(localectl list-keymaps 2>/dev/null)

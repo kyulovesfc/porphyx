@@ -7,7 +7,7 @@ instalado: Umbriel + Noctalia, el set fijo de apps (`essential-packages.txt`) y 
 | Archivo | Que es |
 |---|---|
 | `target-packages.txt` | Paquetes oficiales de la base instalada |
-| `gen-config.py` | Genera la base de archinstall.json (hostname porphyx, teclado latam) |
+| `gen-config.py` | Genera la base de archinstall.json (hostname porphyx, teclado us) |
 | `check-packages.sh` | Verifica que target-packages.txt resuelva en Arch puro |
 | `build-iso.sh` | Arma la ISO en `out/` |
 | `overlay/opt/porphyx/` | porphyx-installer, porphyx-network (Wi-Fi/cable), porphyx-stage, plugin.py de archinstall, gpu-config.py |

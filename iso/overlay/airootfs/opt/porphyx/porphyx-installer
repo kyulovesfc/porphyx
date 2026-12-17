@@ -20,7 +20,7 @@ msg() { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-12}" "${4:-7
 yn()  { whiptail --backtitle "$BT" --title "$1" --yesno "$2" "${3:-10}" "${4:-70}"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-SYS_LANG=en_US; KEYMAP=la-latin1; TZONE=America/Mexico_City
+SYS_LANG=en_US; KEYMAP=us; TZONE=America/Mexico_City
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
 BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
@@ -77,7 +77,7 @@ step_keyboard() {
   def="$KEYMAP"
   case "$def" in la-latin1|us|es|br-abnt2|uk) ;; *) def=other ;; esac
   out=$(wt --title "Keyboard" --default-item "$def" --menu "Console and login keyboard layout" 19 66 6 \
-    la-latin1 "Latin American" us "US English" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
+    us "US English" la-latin1 "Latin American" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
   if [ "$out" = other ]; then
     mapfile -t km < <(localectl list-keymaps 2>/dev/null)
     for k in "${km[@]}"; do items+=("$k" ""); done
