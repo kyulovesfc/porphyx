@@ -24,12 +24,23 @@ efivar() {  # prints 1 or 0; fails when the variable does not exist
   [[ -r "$f" ]] || return 1
   od -An -tu1 -j4 -N1 "$f" | tr -d ' \n'
 }
+eac_state() {  # the EAC kernel is signed by CachyOS; a second (sbctl) signature makes EAC reject it
+  local k="$BOOT/vmlinuz-linux-cachyos-eac"
+  [[ -f "$k" ]] || return 0
+  if sbctl list-files 2>/dev/null | grep -qF "$k"; then
+    echo "WARNING: the EAC kernel is registered in sbctl (double signature): Easy Anti-Cheat will reject it."
+    echo "  Fix: sudo sbctl remove-file $k && sudo pacman -S linux-cachyos-eac"
+  else
+    echo "EAC kernel: signed by CachyOS. 'sbctl verify' lists it as unsigned; that is expected, do not sign it."
+  fi
+}
 command -v sbctl >/dev/null || die "sbctl is not installed"
 [[ -d "$EFIVARS" ]] || die "the system did not boot in UEFI mode"
 SETUP=$(efivar SetupMode) || die "this firmware has no Secure Boot support (no SetupMode variable)"
 SBON=$(efivar SecureBoot || echo 0)
 echo "Setup Mode:  $([[ $SETUP == 1 ]] && echo enabled || echo disabled)"
 echo "Secure Boot: $([[ $SBON == 1 ]] && echo enabled || echo disabled)"
+eac_state
 if [[ $SETUP != 1 ]]; then
   if [[ $SBON == 1 ]]; then
     echo "The keys are already enrolled and Secure Boot is active. Nothing to do."

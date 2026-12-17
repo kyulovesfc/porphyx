@@ -252,6 +252,10 @@ fi
 
 say "Secure Boot (sbctl): llaves propias y firma (el kernel EAC nunca se registra)"
 if [ -d "$R/var/lib/sbctl/keys/db" ]; then echo "  llaves ya creadas"; else sys sbctl create-keys || warn "no se crearon las llaves"; fi
+if [ -z "$R" ] && command -v sbctl >/dev/null 2>&1 && sbctl list-files 2>/dev/null | grep -qF /boot/vmlinuz-linux-cachyos-eac; then
+  warn "el kernel EAC estaba registrado en sbctl (doble firma, EAC lo rechaza): lo quito. Reinstala el paquete: sudo pacman -S linux-cachyos-eac"
+  sys sbctl remove-file /boot/vmlinuz-linux-cachyos-eac
+fi
 for f in /boot/vmlinuz-linux /boot/vmlinuz-linux-lts /boot/EFI/BOOT/BOOTX64.EFI /boot/EFI/systemd/systemd-bootx64.efi; do
   if [ -f "$R$f" ]; then sys sbctl sign -s "$f" || warn "$f sin firmar"; fi
 done
