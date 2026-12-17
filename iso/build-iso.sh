@@ -12,7 +12,7 @@ RELENG=/usr/share/archiso/configs/releng
 sudo rm -rf "$W"
 mkdir -p "$W" "$OUT"
 cp -r "$RELENG" "$W/profile"
-sed -i 's|^iso_name=.*|iso_name="porphyx"|; s|^iso_application=.*|iso_application="Porphyx Linux Arch Live/Installer"|' "$W/profile/profiledef.sh"
+sed -i 's|^iso_name=.*|iso_name="Porphyx-Zeph"|; s|^iso_application=.*|iso_application="Porphyx-Zeph Live/Installer"|' "$W/profile/profiledef.sh"
 
 A="$W/profile/airootfs/opt/porphyx"
 mkdir -p "$A"

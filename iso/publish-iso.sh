@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 T0=$(gh auth token -u kyulovesfc 2>/dev/null || true); [ -z "$T0" ] || export GH_TOKEN="$T0"
 REPO="kyulovesfc/porphyx"; N="porphyx-latest-x86_64.iso"
-ISO=$(ls -t iso/out/porphyx-*.iso 2>/dev/null | head -1)
+ISO=$(ls -t iso/out/[Pp]orphyx-*.iso 2>/dev/null | head -1)
 [ -n "$ISO" ] || { echo "no hay ISO en iso/out"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 echo "preparando $ISO"
