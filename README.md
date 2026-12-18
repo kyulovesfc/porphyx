@@ -55,7 +55,7 @@ The ISO also carries `porphyx-patch` (in `/opt/porphyx`). On a system that alrea
 
 **Snapshots.** On btrfs the installer creates the subvolumes `@`, `@home`, `@log`, `@pkg` and `@.snapshots` and configures snapper: 3 daily, 1 weekly and 1 monthly snapshot, plus an initial one after the first boot. Snapshots show up as systemd-boot entries. A snapshot boots as a writable overlay in RAM, so changes made while booted from one are not kept.
 
-**Secure Boot.** For EAC, enroll the keys once with `sudo porphyx-secureboot` (the firmware must be in Setup Mode first: clear the Secure Boot keys in the BIOS). It enrolls the Porphyx keys, the Microsoft keys and, when present, the CachyOS EAC CA. `sudo porphyx-secureboot --check` only reports the state.
+**Secure Boot.** For EAC, enroll the keys once with `sudo porphyx-secureboot` (the firmware must be in Setup Mode first: clear the Secure Boot keys in the BIOS). It enrolls the Porphyx keys, the Microsoft keys and, when present, the CachyOS EAC CA. `sudo porphyx-secureboot --check` only reports the state. `sbctl verify` lists the EAC kernel as unsigned: that is expected, because CachyOS signs it. Never run `sbctl sign` on it, or Easy Anti-Cheat rejects the kernel.
 
 **GPU.** The installer detects NVIDIA, AMD, Intel and virtio GPUs and adjusts the driver packages and services to what it finds.
 
