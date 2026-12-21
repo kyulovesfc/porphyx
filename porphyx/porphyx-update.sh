@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# porphyx-update.sh - moves this system to the Arch snapshot and [porphyx] packages of the repo.
+# Usage: porphyx update [--check]   (--check only resolves the upgrade: no system changes, no sudo)
+set -Eeuo pipefail
+trap 'echo "ERROR: line $LINENO: $BASH_COMMAND" >&2' ERR
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CHECK=0
+case "${1:-}" in "") ;; --check) CHECK=1 ;; *) echo "usage: porphyx update [--check]" >&2; exit 1 ;; esac
+[ "$(id -u)" -ne 0 ] || { echo "ERROR: run as your user, sudo is asked when needed" >&2; exit 1; }
+for t in pacman fakeroot curl; do command -v "$t" >/dev/null || { echo "ERROR: missing $t" >&2; exit 1; }; done
+
+# 1. resolve on a throwaway database, with the pacman.conf that repos.sh would write
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+cp /etc/pacman.conf "$T/pacman.conf"
+PX_PACMAN_CONF="$T/pacman.conf" PX_MIRRORLIST="$T/mirrorlist" bash "$HERE/repos.sh" >/dev/null
+mkdir -p "$T/db"; ln -s /var/lib/pacman/local "$T/db/local"
+fakeroot -- pacman -Sy --disable-sandbox --config "$T/pacman.conf" --dbpath "$T/db" --logfile /dev/null >/dev/null
+if ! pacman -Su --print --print-format '%r/%n %v' --noconfirm --config "$T/pacman.conf" --dbpath "$T/db" >"$T/plan" 2>"$T/err"; then
+  cat "$T/plan" "$T/err" >&2
+  echo "ERROR: pacman cannot resolve this upgrade: nothing was changed" >&2
+  exit 1
+fi
+N="$(grep -cE '^[a-z0-9-]+/' "$T/plan" || true)"
+NEWER="$(grep -c 'is newer than' "$T/err" || true)"
+echo "packages to upgrade: $N"
+grep -E '^[a-z0-9-]+/' "$T/plan" || true
+if [ "$NEWER" -gt 0 ]; then
+  echo "WARNING: $NEWER installed packages are newer than the snapshot (they are kept as they are):"
+  grep 'is newer than' "$T/err" | head -n 15
+fi
+if [ "$CHECK" = 1 ]; then exit 0; fi
+
+# 2. apply
+kv() { pacman -Q linux linux-lts linux-cachyos-eac nvidia-utils systemd 2>/dev/null || true; }
+BEFORE="$(kv)"
+sudo bash "$HERE/repos.sh"
+sudo pacman -Sy
+sudo pacman -S --needed --noconfirm archlinux-keyring
+
+# snapper pre/post, unless snap-pac already does it
+PRE=""
+if [ -e /etc/snapper/configs/root ] && ! pacman -Qq snap-pac >/dev/null 2>&1; then
+  PRE="$(sudo snapper -c root create --type pre --print-number --cleanup-algorithm number --description "porphyx update")"
+fi
+RC=0
+sudo pacman -Su || RC=$?
+if [ -n "$PRE" ]; then
+  sudo snapper -c root create --type post --pre-number "$PRE" --cleanup-algorithm number --description "porphyx update" || echo "WARNING: post snapshot not created" >&2
+fi
+if [ -x /usr/local/bin/porphyx-snapshot-entries ]; then
+  sudo /usr/local/bin/porphyx-snapshot-entries || echo "WARNING: snapshot boot entries not refreshed" >&2
+fi
+[ "$RC" = 0 ] || { echo "ERROR: pacman failed ($RC); pre snapshot: ${PRE:-none}" >&2; exit "$RC"; }
+
+NEW="$(sudo find /etc -name '*.pacnew' 2>/dev/null || true)"
+if [ -n "$NEW" ]; then echo "review these .pacnew files:"; echo "$NEW"; fi
+if [ "$BEFORE" != "$(kv)" ]; then echo "kernel, NVIDIA or systemd changed: reboot"; fi
+echo "system up to date"
