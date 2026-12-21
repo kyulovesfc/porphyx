@@ -60,6 +60,8 @@ done
 SEL=("${_ok[@]}")
 sudo pacman -Syu --needed --noconfirm --ask 4 base-devel git less xdg-utils desktop-file-utils "${PKGS[@]}" "${SEL[@]}" "${DE_PKGS[@]}"
 sudo systemctl enable --now fstrim.timer paccache.timer || echo "WARNING: could not enable the timers" >&2
+# KYU-FIREWALL: deny incoming by default; written to ufw.conf so it also works inside the installer chroot
+sudo sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf && sudo systemctl enable ufw.service || echo "WARNING: could not enable the firewall" >&2
 # KYU-KEYD-SIGTERM: keyd exits with 15 on SIGTERM; without this it shows as failed at shutdown
 sudo install -Dm644 "$REPO/keyd/10-porphyx-sigterm.conf" /etc/systemd/system/keyd.service.d/10-porphyx-sigterm.conf
 sudo systemctl daemon-reload
