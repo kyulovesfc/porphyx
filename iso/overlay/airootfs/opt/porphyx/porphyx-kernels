@@ -53,25 +53,25 @@ elif [ "$NV" = 1 ] && [ "$AMD" = 1 ] && [ -f "$CONF" ]; then
   esac
 fi
 
-# 2. Repos: [porphyx] and [cachyos] (key, keyring and mirrorlist), same script as "porphyx setup"
+# 2. Repos: [porphyx] before [core] and the frozen Arch snapshot, same script as "porphyx setup"
 REPO_OK=0
-if [ -f "$PX/cachyos-repo.sh" ] && curl -fsI --max-time 20 https://mirror.cachyos.org/repo/x86_64/cachyos/ >/dev/null 2>&1; then
-  echo "== Repos: [porphyx] and [cachyos]"
-  install -Dm755 "$PX/cachyos-repo.sh" "$ROOT/root/.porphyx-cachyos-repo.sh"
-  if ch bash /root/.porphyx-cachyos-repo.sh; then REPO_OK=1; else warn "the CachyOS repo could not be set up"; fi
-  rm -f "$ROOT/root/.porphyx-cachyos-repo.sh"
+if [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && curl -fsI --max-time 20 https://github.com/kyulovesfc/porphyx/releases/download/repo/porphyx.db >/dev/null 2>&1; then
+  echo "== Repos: [porphyx] and Arch snapshot"
+  install -Dm755 "$PX/repos.sh" "$ROOT/root/.porphyx-repos/repos.sh"
+  install -Dm644 "$PX/snapshot.conf" "$ROOT/root/.porphyx-repos/snapshot.conf"
+  if ch bash /root/.porphyx-repos/repos.sh; then REPO_OK=1; else warn "the [porphyx] repo could not be set up"; fi
+  rm -rf "$ROOT/root/.porphyx-repos"
 else
-  warn "mirror.cachyos.org is not reachable (or cachyos-repo.sh is missing): the EAC kernel is not installed"
+  warn "github.com is not reachable (or repos.sh/snapshot.conf is missing): the EAC kernel is not installed"
 fi
 
-# Shelly (from [cachyos]) needs the libalpm of cachyos/pacman: the [core] build lacks alpm_pkg_get_installed_db, and
-# [cachyos] is last in pacman.conf, so [core] wins unless the repo is named
+# Shelly needs the libalpm of the patched pacman: the [core] build lacks alpm_pkg_get_installed_db. [porphyx] carries it.
 if [ "$REPO_OK" = 1 ]; then
-  echo "== pacman from [cachyos] (libalpm for Shelly)"
-  ch pacman -S --needed --noconfirm cachyos/pacman || warn "cachyos/pacman was not installed: Shelly will not open"
+  echo "== pacman from [porphyx] (libalpm for Shelly)"
+  ch pacman -S --needed --noconfirm porphyx/pacman || warn "porphyx/pacman was not installed: Shelly will not open"
 fi
 
-# 3. Kernels. linux-lts comes from the official repos; the EAC kernel and its NVIDIA module from [cachyos]
+# 3. Kernels. linux-lts comes from the official repos; the EAC kernel and its NVIDIA module from [porphyx]
 LTS_PKGS=(linux-lts)
 if [ "$NV" = 1 ]; then LTS_PKGS+=(nvidia-open-lts); fi
 echo "== linux-lts"

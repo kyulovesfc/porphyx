@@ -50,12 +50,8 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
   grep -q '^\[multilib\]' /etc/pacman.conf || { echo "ERROR: could not enable multilib" >&2; exit 1; }
 fi
-# KYU-REPOS: [porphyx] (Umbriel, Luciole, lavat, ArtCraft) and [cachyos] (Zen, Shelly) must exist before the first install
-if grep -q '^\[cachyos\]' /etc/pacman.conf && grep -q '^\[porphyx\]' /etc/pacman.conf && [ -r /etc/pacman.d/cachyos-mirrorlist ]; then :; else
-  sudo bash "$HERE/cachyos-repo.sh" || echo "WARNING: could not add the [porphyx]/[cachyos] repos, their packages will be skipped" >&2
-fi
-# [porphyx] must come before [core]: it pins what it carries (Umbriel, Noctalia) against newer builds in extra
-sudo bash "$HERE/cachyos-repo.sh" --porphyx-only || echo "WARNING: could not place [porphyx] before [core], Noctalia and Umbriel may not stay pinned" >&2
+# KYU-REPOS: [porphyx] first and the frozen Arch snapshot (porphyx/snapshot.conf); [cachyos] is gone, [porphyx] carries what came from it
+sudo bash "$HERE/repos.sh" || echo "WARNING: could not set up the [porphyx] repo and the Arch snapshot, their packages will be skipped" >&2
 sudo pacman -Sy >/dev/null 2>&1 || true
 _ok=()
 for _p in "${SEL[@]}"; do
@@ -69,7 +65,7 @@ sudo install -Dm644 "$REPO/keyd/10-porphyx-sigterm.conf" /etc/systemd/system/key
 sudo systemctl daemon-reload
 
 echo "== Umbriel (from the [porphyx] repo) =="
-sudo bash "$HERE/cachyos-repo.sh" --porphyx-only || echo "WARNING: could not add the [porphyx] repo" >&2
+sudo bash "$HERE/repos.sh" --porphyx-only || echo "WARNING: could not add the [porphyx] repo" >&2
 if [ "$DE_HAS_UMBRIEL" = 1 ] && pacman -T umbriel xdg-desktop-portal-umbriel >/dev/null 2>&1; then
   echo "umbriel already installed, skipping."
 elif [ "$DE_HAS_UMBRIEL" = 1 ] && sudo pacman -Sy --needed --noconfirm umbriel xdg-desktop-portal-umbriel; then
@@ -150,16 +146,19 @@ SHELLYJSON
 fi
 echo "== AUR: rest =="
 for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock; do
-  # the prebuilt powerlevel10k from [cachyos] already provides what the -git package would build
+  # an already installed powerlevel10k provides what the -git package would build
   if [ "$p" = zsh-theme-powerlevel10k-git ] && pacman -T zsh-theme-powerlevel10k >/dev/null 2>&1; then continue; fi
   if [ "$NOCT" != 1 ]; then
     case "$p" in oh-my-zsh-git|zsh-theme-powerlevel10k-git|lavat|tty-clock) continue ;; esac
   fi
+  # prebuilt in [porphyx] when it has the package, AUR otherwise
+  if pacman -Qi "$p" >/dev/null 2>&1; then continue; fi
+  if pacman -Si "porphyx/$p" >/dev/null 2>&1 && sudo pacman -S --needed --noconfirm "porphyx/$p"; then continue; fi
   bash "$HERE/aur-install.sh" "$p" || echo "WARNING: $p not installed" >&2
 done
 
 # Selected AUR apps: use the prebuilt [porphyx] repo when it has them, build from the AUR otherwise
-sudo bash "$HERE/cachyos-repo.sh" --porphyx-only || echo "WARNING: could not add the [porphyx] repo" >&2
+sudo bash "$HERE/repos.sh" --porphyx-only || echo "WARNING: could not add the [porphyx] repo" >&2
 sudo pacman -Sy >/dev/null 2>&1 || true
 for p in "${SEL_AUR[@]}"; do
   if pacman -Qi "$p" >/dev/null 2>&1; then continue; fi
