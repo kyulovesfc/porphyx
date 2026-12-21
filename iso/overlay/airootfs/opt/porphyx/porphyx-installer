@@ -307,6 +307,14 @@ do_install() {
   fi
   run mount -t vfat "$P1" /mnt/boot
   echo "== Installing (archinstall, silent)"
+  # KYU-SNAPSHOT: pacstrap and pacman -Syu read only the frozen Arch snapshot (snapshot.conf), never the rolling mirrors
+  SNAP=$(sed -n 's/^PX_SNAPSHOT=//p' "$PX/snapshot.conf" 2>/dev/null | head -n 1)
+  case "$SNAP" in [0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]) ;; *) echo "ERROR: snapshot.conf missing or bad PX_SNAPSHOT: '$SNAP'" >&2; exit 1 ;; esac
+  if ! curl -fsS --max-time 30 -r 0-0 -o /dev/null "https://archive.archlinux.org/repos/$SNAP/core/os/x86_64/core.db"; then
+    echo "ERROR: the Arch snapshot $SNAP is not reachable; the installer never falls back to the rolling mirrors" >&2; exit 1
+  fi
+  printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$SNAP" > /etc/pacman.d/mirrorlist
+  pacman -Sy >> "$LOGF" 2>&1 || { echo "ERROR: could not sync the snapshot databases (see $LOGF)" >&2; exit 1; }
   archinstall --silent --skip-ntp --skip-wkd --plugin "$PX/plugin.py" --config "$CFG"
   out=$?
   rm -f "$CFG"

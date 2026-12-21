@@ -132,7 +132,7 @@ Everything must be committed: `porphyx/porphyx` is taken from `HEAD`, and the in
 | Path | Description |
 |---|---|
 | [`install.sh`](install.sh) | Deploys dotfiles and configures Umbriel, Noctalia and the apps; called by `porphyx setup` |
-| `porphyx/` | The `porphyx` command, `porphyx-setup.sh`, the AUR fallback installer, the repo setup (`cachyos-repo.sh`) and the package and desktop lists |
+| `porphyx/` | The `porphyx` command, `porphyx-setup.sh`, the AUR fallback installer, the repo setup (`repos.sh`, `snapshot.conf`) and the package and desktop lists |
 | `iso/` | ISO build: archiso profile, `porphyx-installer` (text installer) and the tools it ships in `overlay/airootfs/opt/porphyx` (kernels, snapshots, Secure Boot, patch, stage) |
 | [`config/`](config/README.md) | Dotfiles: Noctalia, Umbriel, Labwc, foot, zsh |
 | [`bin/`](bin/README.md) | Scripts installed to `~/.local/bin` |
