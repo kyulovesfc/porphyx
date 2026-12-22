@@ -69,4 +69,6 @@ if [ -z "${PX_PACMAN_CONF:-}" ]; then
   done
 fi
 rm -f "$tmp" "$ml"
+# KYU-SYNC: callers install from [porphyx] right after this script
+if [ -z "${PX_PACMAN_CONF:-}" ] && [ -z "${PX_SKIP_NET:-}" ]; then pacman -Sy --noconfirm || die "could not sync the package databases"; fi
 echo "repos ready: [porphyx] first, Arch snapshot $SNAP"
