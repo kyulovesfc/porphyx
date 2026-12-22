@@ -52,6 +52,8 @@ if [ -x /usr/local/bin/porphyx-snapshot-entries ]; then
 fi
 [ "$RC" = 0 ] || { echo "ERROR: pacman failed ($RC); pre snapshot: ${PRE:-none}" >&2; exit "$RC"; }
 
+# KYU-PACNEW: pacman.conf is managed by repos.sh; merging its .pacnew would drop [porphyx] and the snapshot
+sudo rm -f /etc/pacman.conf.pacnew
 NEW="$(sudo find /etc -name '*.pacnew' 2>/dev/null || true)"
 if [ -n "$NEW" ]; then echo "review these .pacnew files:"; echo "$NEW"; fi
 if [ "$BEFORE" != "$(kv)" ]; then echo "kernel, NVIDIA or systemd changed: reboot"; fi

@@ -79,6 +79,7 @@ fi
 if [ "$REPO_OK" = 1 ]; then
   echo "== pacman from [porphyx] (libalpm for Shelly)"
   ch pacman -S --needed --noconfirm porphyx/pacman || warn "porphyx/pacman was not installed: Shelly will not open"
+  rm -f "$ROOT/etc/pacman.conf.pacnew" "$ROOT/etc/makepkg.conf.pacnew"  # KYU-PACNEW: Porphyx keeps the Arch configs
 fi
 
 # 3. Kernels. linux-lts comes from the official repos; the EAC kernel and its NVIDIA module from [porphyx]
