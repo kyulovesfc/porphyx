@@ -27,7 +27,16 @@ has_gpu() {
   return 1
 }
 NV=0; AMD=0
-if has_gpu 0x10de; then NV=1; fi
+# KYU-NV-LEGACY: nvidia-open only drives Turing and newer (device id 0x1e00 and up); older cards stay on nouveau
+has_nv_open() {
+  local d cls ven dev
+  for d in "$SYSFS"/*; do
+    cls="$(cat "$d/class" 2>/dev/null)"; ven="$(cat "$d/vendor" 2>/dev/null)"; dev="$(cat "$d/device" 2>/dev/null)"
+    case "$cls" in 0x03*) if [ "${ven,,}" = 0x10de ] && (( ${dev:-0xffff} >= 0x1e00 )); then return 0; fi ;; esac
+  done
+  return 1
+}
+if has_nv_open; then NV=1; fi
 if has_gpu 0x1002; then AMD=1; fi
 RC=0
 

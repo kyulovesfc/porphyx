@@ -17,19 +17,29 @@ for dev in sorted(Path(os.environ.get("PORPHYX_SYSFS", "/sys/bus/pci/devices")).
         continue
     if cls.startswith("0x03"):
         count += 1
-        vendors.add(VENDORS.get(ven, ven))
+        name = VENDORS.get(ven, ven)
+        # KYU-NV-LEGACY: nvidia-open only drives Turing and newer (device id 0x1e00 and up); older cards stay on nouveau
+        if name == "nvidia":
+            try:
+                if int((dev / "device").read_text().strip(), 16) < 0x1E00:
+                    name = "nvidia-legacy"
+            except (OSError, ValueError):
+                pass
+        vendors.add(name)
 
 print("GPUs detectadas:", count, sorted(vendors) or "ninguna")
 if count:
     pkgs = list(cfg.get("packages", []))
     if "nvidia" not in vendors:
         pkgs = [p for p in pkgs if "nvidia" not in p]
+    if "nvidia-legacy" in vendors and "nvidia" not in vendors:
+        pkgs += [p for p in ("vulkan-nouveau", "lib32-vulkan-nouveau") if p not in pkgs]
     if "amd" not in vendors:
         pkgs = [p for p in pkgs if "vulkan-radeon" not in p]
     if "intel" in vendors:
         pkgs += [p for p in ("vulkan-intel", "lib32-vulkan-intel", "intel-media-driver") if p not in pkgs]
     # KYU-GPU-FALLBACK: sin GPU AMD/NVIDIA/Intel (maquina virtual) se instala un driver Vulkan explicito
-    if not (vendors & {"nvidia", "amd", "intel"}):
+    if not (vendors & {"nvidia", "nvidia-legacy", "amd", "intel"}):
         extra = ["vulkan-swrast", "lib32-vulkan-swrast"]
         if "virtio" in vendors:
             extra += ["vulkan-virtio", "lib32-vulkan-virtio"]
