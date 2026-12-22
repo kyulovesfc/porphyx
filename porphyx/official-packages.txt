@@ -12,5 +12,5 @@ btop nvtop fastfetch
 nano kimageformats qt6-imageformats imv mpv mpv-mpris
 # Base daily driver: fuentes CJK, codecs, audio, sistemas de archivos, man y firewall
 noto-fonts-cjk gst-libav gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-plugin-pipewire pipewire-alsa sof-firmware exfatprogs unzip 7zip man-db man-pages ufw
-# Gestor de archivos (gvfs: papelera y montaje de USB)
-thunar tumbler gvfs
+# Luciole (noctalia-packages) es el gestor de archivos; python corre porphyx-mirror
+gvfs python

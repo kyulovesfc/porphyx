@@ -313,10 +313,10 @@ do_install() {
   if ! curl -fsS --max-time 30 -r 0-0 -o /dev/null "https://archive.archlinux.org/repos/$SNAP/core/os/x86_64/core.db"; then
     echo "ERROR: the Arch snapshot $SNAP is not reachable; the installer never falls back to the rolling mirrors" >&2; exit 1
   fi
-  printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$SNAP" > /etc/pacman.d/mirrorlist
-  # KYU-XFER
-  install -Dm755 "$PX/porphyx-fetch" /usr/local/bin/porphyx-fetch || { echo "ERROR: porphyx-fetch missing" >&2; exit 1; }
-  grep -q '^XferCommand' /etc/pacman.conf || sed -i '/^\[options\]/a XferCommand = /bin/bash /usr/local/bin/porphyx-fetch %u %o' /etc/pacman.conf
+  printf 'Server = http://127.0.0.1:8991/repos/%s/$repo/os/$arch\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$SNAP" "$SNAP" > /etc/pacman.d/mirrorlist
+  # KYU-MIRROR: loopback mirror, every arch-chroot reaches it too (same network namespace)
+  setsid python3 "$PX/porphyx-mirror" >> "$LOGF" 2>&1 &
+  sleep 1
   # a slow archive must not abort the install
   grep -q '^DisableDownloadTimeout' /etc/pacman.conf || sed -i '/^\[options\]/a DisableDownloadTimeout' /etc/pacman.conf
   pacman -Sy >> "$LOGF" 2>&1 || { echo "ERROR: could not sync the snapshot databases (see $LOGF)" >&2; exit 1; }

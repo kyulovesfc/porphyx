@@ -16,14 +16,14 @@ cp -r "$RELENG" "$W/profile"
 SNAP=$(sed -n 's/^PX_SNAPSHOT=//p' "$REPO_DIR/porphyx/snapshot.conf" | head -n 1)
 [ -n "$SNAP" ] || { echo "ERROR: no PX_SNAPSHOT in porphyx/snapshot.conf" >&2; exit 1; }
 sed -i "s|^Include *= */etc/pacman.d/mirrorlist|Server = https://archive.archlinux.org/repos/$SNAP/\$repo/os/\$arch|" "$W/profile/pacman.conf"
-install -m755 "$REPO_DIR/porphyx/porphyx-fetch" /tmp/porphyx-fetch
-sed -i '/^\[options\]/a XferCommand = /bin/bash /tmp/porphyx-fetch %u %o' "$W/profile/pacman.conf"
+PX_MIRROR_PORT=8992 timeout 3600 python3 "$REPO_DIR/porphyx/porphyx-mirror" >/dev/null 2>&1 &
+sed -i "s|^Server = https://archive.archlinux.org/repos/$SNAP/.*|Server = http://127.0.0.1:8992/repos/$SNAP/\$repo/os/\$arch\n&|" "$W/profile/pacman.conf"
 [ "$(grep -c "^Server = https://archive.archlinux.org/repos/$SNAP/" "$W/profile/pacman.conf")" -ge 2 ] || { echo "ERROR: could not pin the ISO profile to the snapshot" >&2; exit 1; }
 sed -i 's|^iso_name=.*|iso_name="Porphyx-Zeph"|; s|^iso_application=.*|iso_application="Porphyx-Zeph Live/Installer"|' "$W/profile/profiledef.sh"
 
 A="$W/profile/airootfs/opt/porphyx"
 mkdir -p "$A"
-git -C "$REPO_DIR" archive --format=tar HEAD porphyx/porphyx porphyx/essential-packages.txt porphyx/repos.sh porphyx/snapshot.conf porphyx/porphyx-fetch | tar -x -C "$A" --strip-components=1
+git -C "$REPO_DIR" archive --format=tar HEAD porphyx/porphyx porphyx/essential-packages.txt porphyx/repos.sh porphyx/snapshot.conf porphyx/porphyx-mirror | tar -x -C "$A" --strip-components=1
 git -C "$REPO_DIR" rev-parse HEAD > "$A/porphyx-commit"
 # PX_REPO_URL (test builds): the stage clones from this URL instead of GitHub, e.g. a local git daemon
 [ -z "${PX_REPO_URL:-}" ] || printf '%s\n' "$PX_REPO_URL" > "$A/repo-url"
