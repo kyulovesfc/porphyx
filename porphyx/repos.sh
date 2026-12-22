@@ -47,6 +47,8 @@ fi
 # one mirrorlist of our own: updates of pacman-mirrorlist or reflector cannot move the system off the snapshot
 ml="$(mktemp)" || die "mktemp failed"
 { echo "# Written by porphyx repos.sh from porphyx/snapshot.conf: do not edit by hand."
+  # CacheServer: package files from the fast mirrors, databases only from the snapshot (checksums come from them)
+  printf 'CacheServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch\nCacheServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n'
   printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$SNAP"; } > "$ml"
 if cmp -s "$ml" "$MIRRORLIST"; then :; elif install -Dm644 "$ml" "$MIRRORLIST"; then echo "snapshot $SNAP written to $MIRRORLIST"; else die "could not write $MIRRORLIST"; fi
 

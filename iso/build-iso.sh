@@ -15,7 +15,7 @@ cp -r "$RELENG" "$W/profile"
 # KYU-ISO-SNAPSHOT: the live system is built from the same Arch snapshot as the installed one
 SNAP=$(sed -n 's/^PX_SNAPSHOT=//p' "$REPO_DIR/porphyx/snapshot.conf" | head -n 1)
 [ -n "$SNAP" ] || { echo "ERROR: no PX_SNAPSHOT in porphyx/snapshot.conf" >&2; exit 1; }
-sed -i "s|^Include *= */etc/pacman.d/mirrorlist|Server = https://archive.archlinux.org/repos/$SNAP/\$repo/os/\$arch|" "$W/profile/pacman.conf"
+sed -i "s|^Include *= */etc/pacman.d/mirrorlist|CacheServer = https://fastly.mirror.pkgbuild.com/\$repo/os/\$arch\nServer = https://archive.archlinux.org/repos/$SNAP/\$repo/os/\$arch|" "$W/profile/pacman.conf"
 [ "$(grep -c "^Server = https://archive.archlinux.org/repos/$SNAP/" "$W/profile/pacman.conf")" -ge 2 ] || { echo "ERROR: could not pin the ISO profile to the snapshot" >&2; exit 1; }
 sed -i 's|^iso_name=.*|iso_name="Porphyx-Zeph"|; s|^iso_application=.*|iso_application="Porphyx-Zeph Live/Installer"|' "$W/profile/profiledef.sh"
 
