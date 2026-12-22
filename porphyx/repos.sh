@@ -47,10 +47,14 @@ fi
 # one mirrorlist of our own: updates of pacman-mirrorlist or reflector cannot move the system off the snapshot
 ml="$(mktemp)" || die "mktemp failed"
 { echo "# Written by porphyx repos.sh from porphyx/snapshot.conf: do not edit by hand."
-  # CacheServer: package files from the fast mirrors, databases only from the snapshot (checksums come from them)
-  printf 'CacheServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch\nCacheServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n'
   printf 'Server = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$SNAP"; } > "$ml"
 if cmp -s "$ml" "$MIRRORLIST"; then :; elif install -Dm644 "$ml" "$MIRRORLIST"; then echo "snapshot $SNAP written to $MIRRORLIST"; else die "could not write $MIRRORLIST"; fi
+
+# KYU-XFER: every download goes through porphyx-fetch (fast mirror first, snapshot as fallback)
+XFER=/usr/local/bin/porphyx-fetch
+if [ -n "${PX_PACMAN_CONF:-}" ]; then XFER="$HERE/porphyx-fetch"; else install -Dm755 "$HERE/porphyx-fetch" "$XFER" || die "could not install porphyx-fetch"; fi
+awk -v line="XferCommand = /bin/bash $XFER %u %o" '/^XferCommand[ \t]*=.*porphyx-fetch/ { next } { print } /^\[options\]/ { print line }' "$CONF" > "$tmp"
+put "$tmp" "downloads go through porphyx-fetch"
 
 awk -v ml="$MIRRORLIST" '
   /^\[/ { sec=$0 }

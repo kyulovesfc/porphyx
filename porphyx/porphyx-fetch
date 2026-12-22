@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# porphyx-fetch URL OUTPUT - pacman XferCommand.
+# Package files of the Arch snapshot (and their signatures, one by one) come from the fast mirror while it has them,
+# otherwise from the archive. Databases and every other repo come from the configured server.
+set -u
+url="$1"; out="$2"
+MIRROR="${PX_FAST_MIRROR:-https://fastly.mirror.pkgbuild.com}"
+get() { curl -fsSL --connect-timeout 15 -o "$out" "$@" 2>/dev/null; }
+case "$url" in
+  https://archive.archlinux.org/repos/*.pkg.tar.*)
+    rest="${url#https://archive.archlinux.org/repos/*/*/*/}"
+    if get --speed-limit 1000 --speed-time 30 "$MIRROR/$rest"; then echo "  ${url##*/}"; exit 0; fi
+    ;;
+esac
+if get --retry 3 "$url"; then echo "  ${url##*/}"; exit 0; fi
+rm -f "$out"
+exit 1
