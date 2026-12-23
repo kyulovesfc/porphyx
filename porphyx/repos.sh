@@ -20,19 +20,29 @@ put() {
   if cp -p "$CONF" "$CONF.bak.$(date +%s)" && cat "$1" > "$CONF"; then echo "$2"; else die "could not write $CONF"; fi
 }
 
+# KYU-KEY: [porphyx] packages are signed; porphyx.gpg (next to this script) is the trust anchor
+if [ -z "${PX_PACMAN_CONF:-}" ]; then
+  [ -r "$HERE/porphyx.gpg" ] || die "missing $HERE/porphyx.gpg"
+  FPR="$(gpg --show-keys --with-colons "$HERE/porphyx.gpg" | awk -F: '$1 == "fpr" { print $10; exit }')"
+  [ -n "$FPR" ] || die "no fingerprint in porphyx.gpg"
+  if ! pacman-key --list-keys "$FPR" >/dev/null 2>&1; then
+    { pacman-key --add "$HERE/porphyx.gpg" && pacman-key --lsign-key "$FPR"; } || die "could not trust the Porphyx key"
+  fi
+fi
+
 tmp="$(mktemp)" || die "mktemp failed"
 # [porphyx] goes before [core]: pacman takes a package from the first repo that has it, so what [porphyx] carries stays pinned
 if awk -v url="$PORPHYX_URL" '
     /^\[porphyx\]$/ { skip=1; next }
     skip && /^\[/ { skip=0 }
     skip { next }
-    /^\[core\]$/ && done==0 { print "[porphyx]"; print "SigLevel = Optional TrustAll"; print "Server = " url; print ""; done=1 }
+    /^\[core\]$/ && done==0 { print "[porphyx]"; print "SigLevel = Required DatabaseOptional"; print "Server = " url; print ""; done=1 }
     { print }
     END { exit (done == 1) ? 0 : 3 }
   ' "$CONF" > "$tmp"; then
   put "$tmp" "[porphyx] placed before [core] in $CONF"
 else
-  grep -q '^\[porphyx\]' "$CONF" || printf '\n[porphyx]\nSigLevel = Optional TrustAll\nServer = %s\n' "$PORPHYX_URL" >> "$CONF" || die "could not write $CONF"
+  grep -q '^\[porphyx\]' "$CONF" || printf '\n[porphyx]\nSigLevel = Required DatabaseOptional\nServer = %s\n' "$PORPHYX_URL" >> "$CONF" || die "could not write $CONF"
   echo "WARNING: no [core] in $CONF, [porphyx] left where it is" >&2
 fi
 if [ "${1:-}" = "--porphyx-only" ]; then rm -f "$tmp"; exit 0; fi

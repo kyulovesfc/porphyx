@@ -69,6 +69,7 @@ if [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && curl -fsI --max-time 2
   install -Dm755 "$PX/repos.sh" "$ROOT/root/.porphyx-repos/repos.sh"
   install -Dm644 "$PX/snapshot.conf" "$ROOT/root/.porphyx-repos/snapshot.conf"
   install -Dm755 "$PX/porphyx-mirror" "$ROOT/root/.porphyx-repos/porphyx-mirror"
+  install -Dm644 "$PX/porphyx.gpg" "$ROOT/root/.porphyx-repos/porphyx.gpg"
   if ch bash /root/.porphyx-repos/repos.sh; then REPO_OK=1; else warn "the [porphyx] repo could not be set up"; fi
   rm -rf "$ROOT/root/.porphyx-repos"
 else
