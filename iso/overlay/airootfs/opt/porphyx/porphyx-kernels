@@ -92,8 +92,9 @@ if ch pacman -Syu --needed --noconfirm "${LTS_PKGS[@]}"; then :; else RC=1; warn
 EAC_PKG_OK=0; EAC_MOD_OK=1
 if [ "$REPO_OK" = 1 ]; then
   echo "== CachyOS EAC kernel"
-  if ch pacman -S --needed --noconfirm linux-cachyos-eac cachyos-eac-signing-key; then
+  if ch pacman -S --needed --noconfirm linux-cachyos-eac cachyos-eac-signing-key porphyx-eac-loader-efi efibootmgr; then
     EAC_PKG_OK=1
+    bash "$PX/porphyx-eac-loader" "$ROOT" || { RC=1; warn "the EAC boot loader entry was not created"; }
     if [ "$NV" = 1 ]; then
       # CachyOS builds this module against an exact nvidia-utils version: it can fail while Arch is one version ahead
       if ch pacman -S --needed --noconfirm linux-cachyos-eac-nvidia-open; then :; else

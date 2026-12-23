@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# porphyx-eac-loader [root]: copia el systemd-boot firmado por CachyOS a la ESP y crea su entrada de firmware
+set -euo pipefail
+root="${1:-}"; root="${root%/}"
+src="$root/usr/share/porphyx/eac/systemd-bootx64.efi"
+[ -f "$src" ] || { echo "ERROR: falta $src" >&2; exit 1; }
+install -Dm644 "$src" "$root/boot/EFI/cachyos-eac/systemd-bootx64.efi"
+dest="$root/usr/local/bin/porphyx-eac-loader"
+[ "$0" -ef "$dest" ] || install -Dm755 "$0" "$dest"
+mkdir -p "$root/etc/pacman.d/hooks"
+printf '[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\nTarget = porphyx-eac-loader-efi\n\n[Action]\nWhen = PostTransaction\nExec = /usr/local/bin/porphyx-eac-loader\n' > "$root/etc/pacman.d/hooks/porphyx-eac-loader.hook"
+part=$(findmnt -no SOURCE "$root/boot")
+uuid=$(lsblk -no PARTUUID "$part")
+[ -n "$uuid" ] || { echo "ERROR: sin PARTUUID de la ESP" >&2; exit 1; }
+if ! efibootmgr | grep -i "Porphyx EAC.*$uuid" >/dev/null; then
+  efibootmgr --create --disk "/dev/$(lsblk -no PKNAME "$part")" --part "$(cat "/sys/class/block/${part##*/}/partition")" --label "Porphyx EAC" --loader '\EFI\cachyos-eac\systemd-bootx64.efi' >/dev/null
+fi
+echo "Cargador EAC listo"
