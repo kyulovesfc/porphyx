@@ -28,9 +28,9 @@ Boot the ISO and run:
 porphyx-install
 ```
 
-It needs an internet connection and offers a text UI to connect if there is none. The installer is a text UI with one page per step: language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), boot splash, kernels, host name and user, root account (same password as the user, disabled, or its own), desktops and apps. A summary is shown before anything is written to disk. `archinstall` only runs underneath as the engine.
+It needs an internet connection and offers a text UI to connect if there is none. The installer asks for language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), boot splash, computer name, user and root account (same password as the user, disabled, or its own). A summary is shown before anything is written to disk. It does not ask about desktops or apps. `archinstall` only runs underneath as the engine.
 
-Once the base system is installed, the installer runs the desktop stage (`porphyx setup`) inside the new system: it installs the desktops and apps you picked, deploys the dotfiles and sets up greetd. Reboot and pick a session in the Noctalia greeter.
+Once the base system is installed, the installer runs the desktop stage (`porphyx setup`) inside the new system: it installs Umbriel, Noctalia and a fixed app set, deploys the dotfiles and sets up greetd. Reboot and log in through the Noctalia greeter.
 
 If the desktop stage reports errors, the base system is already installed. Log in on the TTY with your user and run `porphyx setup` again; the log path is shown by the installer.
 
@@ -66,6 +66,7 @@ Commands you run yourself on an installed system. Each one with `--check` only r
 | Command | What it does | What it does not touch |
 |---|---|---|
 | `porphyx sync [--check]` | Runs `git pull --ff-only` in `~/porphyx` and re-applies the repo's user config to `~/.config`: Noctalia (palettes, templates, config files), Umbriel (config and effects), foot, and Zed and mpv when installed. Then it validates both configs, reloads the Noctalia palette and templates, and restores its backups if a validation fails. Every file it replaces is first copied next to it as `.bak.<timestamp>`. | Packages, `sudo`, `/etc`, gsettings, Noctalia's `settings.toml` (your UI choices), `outputs.toml` and `zz-lockscreen.toml` (they depend on your monitors). |
+| `porphyx update [--check]` | Runs `git pull --ff-only` in `~/porphyx`, moves the system to the repo's Arch snapshot and `[porphyx]` packages, takes pre/post snapshots and refreshes the boot entries. `--check` only lists what would be upgraded, without `sudo`. | User config in `~/.config` (use `sync`). |
 | `porphyx setup` | Installs the packages and dotfiles of the second stage (runs `install.sh`) and installs the `porphyx` command itself in `/usr/local/bin`. Run it as your user, not as root. | Disk layout, bootloader and kernels. |
 | `sudo porphyx-secureboot [--check]` | Enrolls the Porphyx, Microsoft and CachyOS EAC CA keys with `sbctl`, so Easy Anti-Cheat works with the EAC kernel. It refuses to enroll if a boot file is unsigned. | The BIOS: you must put the firmware in Setup Mode yourself. |
 | `sudo porphyx-patch [--check]` | Brings an already installed system (btrfs + systemd-boot) up to what a clean install ships: Plymouth theme, initramfs hooks, snapshots with boot entries, sbctl signing and ESP permissions. Idempotent. Lives in `/opt/porphyx` on the ISO. | Packages and `/home`. |
@@ -74,24 +75,26 @@ Commands you run yourself on an installed system. Each one with `--check` only r
 
 **Snapshots.** `snapper` works as usual (`snapper list`, `sudo snapper -c root create --description "..."`). The boot entries for the latest snapshots are regenerated automatically, so there is nothing to run by hand.
 
-**Getting repo changes without a new ISO.** The installer pins the commit the ISO was built from. After installing, `porphyx sync` brings in later config changes (palette, keybinds, Noctalia settings). Changes to packages, the installer or the kernels still need a new ISO or `porphyx-patch`.
+**Getting repo changes without a new ISO.** The installer pins the commit the ISO was built from. After installing, `porphyx sync` brings in config changes (palette, keybinds, Noctalia settings) and `porphyx update` brings in package upgrades. Installer changes need a new ISO.
 
 ## What is included
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, systemd-boot, btrfs (with snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth |
+| Base | Arch Linux, systemd-boot, btrfs (with snapper snapshots you can boot from) or ext4, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth, ufw |
 | Kernels | Arch `linux` (default), Porphyx EAC kernel, `linux-lts` |
-| Desktop | Umbriel with Noctalia, the only session. The installer does not ask for a desktop |
+| Desktop | Umbriel with Noctalia, the only session |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter, with a per-output blur on the greeter background |
 | Files | Luciole, Papirus icons |
 | Terminal | foot, zsh with oh-my-zsh, powerlevel10k, zoxide, eza and fzf |
-| Browser | Zen Browser |
-| Apps | A fixed essential set, no questions: Zen Browser, Zed, Wine (to run Windows `.exe` files), ArtCraft launcher, Shelly and vim, plus mpv, imv, Luciole, foot and Noctalia. Anything else is up to you after the install |
-| Extras | flatpak, cava, cmatrix, lavat, tty-clock, playerctl |
+| Apps | Zen Browser, Zed, Wine, ArtCraft launcher, Shelly, vim, mpv and imv. Anything else is up to you |
 
-powerlevel10k, Zen Browser, Shelly and the EAC kernel come precompiled from the `[cachyos]` pacman repo. Umbriel, Noctalia and noctalia-greeter, Luciole, lavat, oh-my-zsh and ArtCraft come from the `[porphyx]` repo (unsigned, GitHub release `repo`); Umbriel, Noctalia and Luciole are frozen builds of the official Arch packages. Flatseal, Spotify, LibreOffice and `linux-lts` come from the official Arch repos, so `porphyx setup` compiles nothing. The AUR is only the fallback if a repo is unreachable.
+## Package sources
+
+`core`, `extra` and `multilib` follow one dated snapshot of the Arch Linux Archive (`porphyx/snapshot.conf`), so the base only moves when the repo moves it. Downloads go through `porphyx-mirror`, a local helper that fetches in parallel, with the archive as fallback.
+
+The `[porphyx]` repo (GitHub release `repo`, signed, `SigLevel = Required`) comes before `core`. It carries Umbriel, Noctalia and noctalia-greeter, Luciole, Zen Browser, Shelly and the pacman it needs, ArtCraft, lavat, the zsh theme and the EAC kernel with its NVIDIA module.
 
 ## Keybindings
 
