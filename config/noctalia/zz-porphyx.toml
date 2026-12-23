@@ -40,3 +40,31 @@ output_path = "$XDG_CONFIG_HOME/imv/config"
 [theme.templates.user.zed-settings]
 input_path  = "$XDG_CONFIG_HOME/noctalia/templates/zed-settings.json"
 output_path = "$XDG_CONFIG_HOME/zed/settings.json"
+
+[theme.templates.user.zen-chrome]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/zen-browser/zen-userChrome.css"
+output_path = "$XDG_CACHE_HOME/noctalia/zen-browser/zen-userChrome.css"
+post_hook   = 'bash "$HOME/.config/noctalia/templates/zen-browser/apply.sh"'
+hook_async  = false
+
+[theme.templates.user.zen-content]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/zen-browser/zen-userContent.css"
+output_path = "$XDG_CACHE_HOME/noctalia/zen-browser/zen-userContent.css"
+post_hook   = 'bash "$HOME/.config/noctalia/templates/zen-browser/apply.sh"'
+hook_async  = false
+
+[theme.templates.user.zed-theme]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/zed/zed.json"
+output_path = "$XDG_CONFIG_HOME/zed/themes/noctalia.json"
+
+[theme.templates.user.fastfetch]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/fastfetch/fastfetch-colors.jsonc"
+output_path = "$XDG_CONFIG_HOME/fastfetch/themes/noctalia.jsonc"
+post_hook   = '[ -f "$HOME/.config/fastfetch/config.jsonc" ] || fastfetch --gen-config >/dev/null; bash "$HOME/.config/noctalia/templates/fastfetch/apply.sh"'
+hook_async  = false
+
+[theme.templates.user.papirus-icons]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/papirus-icons/colors"
+output_path = "$XDG_CONFIG_HOME/noctalia/templates/papirus-icons/colors-final"
+post_hook   = 'bash "$HOME/.config/noctalia/templates/papirus-icons/apply.sh"'
+hook_async  = false

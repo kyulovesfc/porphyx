@@ -138,7 +138,7 @@ wallpaper_scheme = "dysfunctional"
 
     [theme.templates]
     builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "umbriel" ]
-    community_ids = [ "zen-browser", "zed", "fastfetch", "papirus-icons" ]
+    community_ids = []
 
 [wallpaper]
 transition = [ "fade" ]

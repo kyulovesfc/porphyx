@@ -69,7 +69,7 @@ time_format = "{:%-I:%M:%S%p}"
 
 [theme.templates]
 builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "umbriel" ]
-community_ids = [ "zen-browser", "zed", "fastfetch", "papirus-icons" ]
+community_ids = []
 
 [wallpaper.default]
 path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"

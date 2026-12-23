@@ -14,3 +14,5 @@ nano kimageformats qt6-imageformats imv mpv mpv-mpris
 noto-fonts-cjk gst-libav gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-plugin-pipewire pipewire-alsa sof-firmware exfatprogs unzip 7zip man-db man-pages ufw
 # Luciole (noctalia-packages) es el gestor de archivos; python corre porphyx-mirror
 gvfs python
+# jq: hook de fastfetch
+jq
