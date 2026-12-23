@@ -84,7 +84,7 @@ step_keyboard() {
     out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || return 1
   fi
   loadkeys "$out" 2>/dev/null || true
-  KEYMAP="$out"; return 0
+  KEYMAP="$out"; loadkeys "$KEYMAP" >/dev/null 2>&1 || true; return 0
 }
 
 step_timezone() {

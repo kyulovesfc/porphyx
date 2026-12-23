@@ -1,0 +1,5 @@
+# Live de Porphyx: abre el instalador una sola vez en tty1; al salir queda la shell
+if [[ $EUID -eq 0 && $TTY == /dev/tty1 && ! -e /run/porphyx/autostart ]]; then
+  mkdir -p /run/porphyx && : > /run/porphyx/autostart
+  porphyx-install
+fi
