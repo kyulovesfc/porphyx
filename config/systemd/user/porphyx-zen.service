@@ -1,0 +1,7 @@
+[Unit]
+Description=Aplica el tema de Noctalia a Zen
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/bin/porphyx-zen-theme

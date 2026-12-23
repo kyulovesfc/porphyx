@@ -372,6 +372,15 @@ backup_and_copy "$REPO_DIR/config/fetch/config" "$HOME/.config/fetch/config"
 # Mismo logo que fastfetch: una sola fuente de verdad.
 backup_and_copy "$FF_SRC/logo.txt" "$HOME/.config/fetch/logo.txt"
 
+# Zen: tema de Noctalia en el primer perfil
+zen_src="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+install -Dm755 "$zen_src/bin/porphyx-zen-theme" "$HOME/.local/bin/porphyx-zen-theme"
+for u in porphyx-zen.path porphyx-zen.service; do
+  install -Dm644 "$zen_src/config/systemd/user/$u" "$HOME/.config/systemd/user/$u"
+done
+mkdir -p "$HOME/.config/systemd/user/default.target.wants"
+ln -sf ../porphyx-zen.path "$HOME/.config/systemd/user/default.target.wants/porphyx-zen.path"
+
 echo "== Scripts .local/bin =="
 mkdir -p "$HOME/.local/bin"
 for f in "$REPO_DIR"/bin/*; do

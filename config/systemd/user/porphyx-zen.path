@@ -1,0 +1,8 @@
+[Unit]
+Description=Detecta el perfil de Zen
+
+[Path]
+PathExists=%h/.config/zen/profiles.ini
+
+[Install]
+WantedBy=default.target
