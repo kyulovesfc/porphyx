@@ -191,6 +191,14 @@ if command -v gsettings >/dev/null 2>&1; then
   gfont document-font-name 'OpenDyslexic Nerd Font 11' || true
   gfont monospace-font-name 'OpenDyslexicM Nerd Font Mono 11' || true
 fi
+# KYU-DCONF: default del sistema; no depende de D-Bus ni de una sesion
+if command -v dconf >/dev/null 2>&1; then
+  sudo mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+  [ -f /etc/dconf/profile/user ] || printf 'user-db:user\n' | sudo tee /etc/dconf/profile/user >/dev/null
+  grep -qx 'system-db:local' /etc/dconf/profile/user || echo 'system-db:local' | sudo tee -a /etc/dconf/profile/user >/dev/null
+  printf '%s\n' '[org/gnome/desktop/interface]' "font-name='OpenDyslexic Nerd Font 11'" "document-font-name='OpenDyslexic Nerd Font 11'" "monospace-font-name='OpenDyslexicM Nerd Font Mono 11'" | sudo tee /etc/dconf/db/local.d/00-porphyx >/dev/null
+  sudo dconf update || echo "WARNING: dconf update failed" >&2
+fi
 # KYU-FOOT-SEED: tema inicial; noctalia lo regenera. Sin el, foot falla si noctalia aun no lo genero.
 mkdir -p "$HOME/.config/foot/themes"
 [ -f "$HOME/.config/foot/themes/noctalia" ] || cp "$REPO_DIR/assets/foot-theme-noctalia.seed" "$HOME/.config/foot/themes/noctalia"
