@@ -78,7 +78,8 @@ def snaplist():
         except ET.ParseError:
             continue
     out.sort(reverse=True)
-    return out[:MAX]
+    # "Clean install" is the last resort: always listed, even when newer snapshots fill the menu
+    return out[:MAX] + [s for s in out[MAX:] if s[2] == "Clean install"][-1:]
 
 
 def label(desc, typ):

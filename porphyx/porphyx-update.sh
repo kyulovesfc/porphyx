@@ -48,6 +48,8 @@ if [ -n "$PRE" ]; then
   sudo snapper -c root create --type post --pre-number "$PRE" --cleanup-algorithm number --description "porphyx update" || echo "WARNING: post snapshot not created" >&2
 fi
 if [ -x /usr/local/bin/porphyx-snapshot-entries ]; then
+  ENTRIES_SRC="$HERE/../iso/overlay/airootfs/opt/porphyx/porphyx-snapshot-entries"
+  cmp -s "$ENTRIES_SRC" /usr/local/bin/porphyx-snapshot-entries || sudo install -m755 "$ENTRIES_SRC" /usr/local/bin/porphyx-snapshot-entries
   sudo /usr/local/bin/porphyx-snapshot-entries || echo "WARNING: snapshot boot entries not refreshed" >&2
 fi
 [ "$RC" = 0 ] || { echo "ERROR: pacman failed ($RC); pre snapshot: ${PRE:-none}" >&2; exit "$RC"; }
