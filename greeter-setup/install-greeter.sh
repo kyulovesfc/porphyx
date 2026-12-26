@@ -9,6 +9,8 @@ echo "Verificando dependencias..."
 pacman -Qi greetd >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm greetd
 pacman -Qi noctalia-greeter >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm noctalia-greeter
 
+pacman -Qi accountsservice >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm accountsservice
+
 echo "Copiando config de greetd..."
 sudo install -Dm644 "$(dirname "$0")/config.toml" /etc/greetd/config.toml
 
@@ -16,7 +18,7 @@ echo "Corriendo setup del sistema para noctalia-greeter..."
 sudo /usr/share/noctalia-greeter/setup_greeter_system.sh
 
 echo "Apariencia del greeter (sin logo, fondo con blur)..."
-sudo python3 "$(dirname "$0")/greeter-seed.py" || echo "WARNING: apariencia del greeter incompleta" >&2
+sudo python3 "$(dirname "$0")/greeter-seed.py" /var/lib/noctalia-greeter "${SUDO_USER:-$USER}" || echo "WARNING: apariencia del greeter incompleta" >&2
 
 echo "Blur por salida (que sync.toml no anule el blur)..."
 GD="$(dirname "$0")"

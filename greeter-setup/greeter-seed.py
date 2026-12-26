@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # greeter-seed.py - apariencia inicial del greeter. Idempotente; repara la seccion duplicada.
-# Uso: greeter-seed.py [dir_del_greeter]
+# Uso: greeter-seed.py [dir_del_greeter] [usuario]
 import json, os, re, shutil, sys, tomllib
 from pathlib import Path
 
@@ -62,3 +62,19 @@ if "palette" not in app and app.get("scheme", "Noctalia") == "Noctalia":
     text = text.rstrip("\n") + "\n\n[appearance.palette]\n" + "".join(f'{k} = "{p[k]}"\n' for k in keys)
     save(sync, text)
     print("greeter: paleta Porphyx escrita en sync.toml")
+
+# foto de perfil: el greeter la lee de AccountsService; despues la actualiza Noctalia al cambiarla
+user = sys.argv[2] if len(sys.argv) > 2 else ""
+if user and user != "root":
+    acc = Path(os.environ.get("PX_ACCOUNTS", "/var/lib/AccountsService"))
+    icon, conf = acc / "icons" / user, acc / "users" / user
+    text = conf.read_text() if conf.exists() else "[User]\nSystemAccount=false\n"
+    current = re.search(r"(?m)^Icon=(.+)$", text)
+    if not (current and Path(current[1]).is_file()):
+        icon.parent.mkdir(parents=True, exist_ok=True)
+        conf.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(here / "avatar.png", icon)
+        icon.chmod(0o644)
+        text = re.sub(r"(?m)^Icon=.*\n?", "", text)
+        conf.write_text(re.sub(r"(?m)^\[User\]\n?", lambda m: f"[User]\nIcon={icon}\n", text, count=1))
+        print("greeter: foto de perfil registrada para " + user)
