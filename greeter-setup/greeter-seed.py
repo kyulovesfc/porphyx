@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# greeter-seed.py - apariencia inicial del greeter. Idempotente; repara la seccion duplicada.
+# Uso: greeter-seed.py [dir_del_greeter]
+import json, os, re, shutil, sys, tomllib
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+gs = Path(sys.argv[1] if len(sys.argv) > 1 else "/var/lib/noctalia-greeter")
+gt, sync, wall = gs / "greeter.toml", gs / "sync.toml", gs / "wallpaper.png"
+MARK = "# Porphyx: apariencia del greeter"
+
+
+def parses(text):
+    try:
+        tomllib.loads(text)
+        return True
+    except tomllib.TOMLDecodeError:
+        return False
+
+
+def save(path, text):
+    tomllib.loads(text)  # nunca se escribe un TOML invalido
+    new = not path.exists()
+    path.write_text(text)
+    if new:
+        path.chmod(0o644)
+        if os.geteuid() == 0:
+            shutil.chown(path, "greeter", "greeter")
+
+
+if not wall.exists():
+    shutil.copyfile(here.parent / "config/wallpapers/Porphyx_WPP.png", wall)
+    wall.chmod(0o644)
+
+text = gt.read_text() if gt.exists() else ""
+fixed = text
+if not parses(fixed) and MARK in fixed:
+    fixed = fixed[:fixed.index(MARK)]
+app = tomllib.loads(fixed).get("appearance")
+if app is None or "wallpaper" not in app:
+    frag = (here / "greeter-appearance.toml").read_text()
+    if app is not None:
+        frag = frag[frag.index("\n[appearance.wallpaper]"):]
+    fixed = fixed.rstrip("\n") + "\n\n" + frag
+if fixed != text:
+    save(gt, fixed)
+    print("greeter: greeter.toml actualizado")
+
+text = sync.read_text() if sync.exists() else ""
+app = tomllib.loads(text).get("appearance", {})
+if "palette" not in app and app.get("scheme", "Noctalia") == "Noctalia":
+    p = json.loads((here.parent / "config/noctalia/palettes/Porphyx.json").read_text())["dark"]
+    p["surface_variant"], p["outline"] = p["surface_container"], p["outline_variant"]
+    keys = ("primary on_primary secondary on_secondary tertiary on_tertiary error on_error surface on_surface "
+            "surface_variant on_surface_variant outline shadow hover on_hover").split()
+    head = 'scheme = "Synced"\n' + ("" if "theme_mode" in app else 'theme_mode = "dark"\n')
+    text = re.sub(r"(?m)^\s*scheme\s*=.*\n?", "", text)
+    if re.search(r"(?m)^\[appearance\]", text):
+        text = re.sub(r"(?m)^\[appearance\][^\n]*\n?", lambda m: "[appearance]\n" + head, text, count=1)
+    else:
+        text += "\n[appearance]\n" + head
+    text = text.rstrip("\n") + "\n\n[appearance.palette]\n" + "".join(f'{k} = "{p[k]}"\n' for k in keys)
+    save(sync, text)
+    print("greeter: paleta Porphyx escrita en sync.toml")
