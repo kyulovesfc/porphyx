@@ -24,6 +24,22 @@ elif ! grep -qE '^\[appearance\.wallpaper\]' "$GT"; then
   { echo; cat "$FR"; } | sudo tee -a "$GT" >/dev/null
 fi
 
+echo "Fondo y paleta iniciales del greeter..."
+GS=/var/lib/noctalia-greeter
+GR="$(dirname "$0")/.."
+sudo test -f "$GS/wallpaper.png" || sudo install -Dm644 "$GR/config/wallpapers/Porphyx_WPP.png" "$GS/wallpaper.png"
+if ! sudo test -f "$GS/sync.toml"; then
+  python3 - "$GR/config/noctalia/palettes/Porphyx.json" <<'SEED' | sudo install -m644 -o greeter -g greeter /dev/stdin "$GS/sync.toml"
+import json, sys
+p = json.load(open(sys.argv[1]))["dark"]
+p["surface_variant"] = p["surface_container"]
+p["outline"] = p["outline_variant"]
+print('[appearance]\nscheme = "Synced"\ntheme_mode = "dark"\n\n[appearance.palette]')
+for k in "primary on_primary secondary on_secondary tertiary on_tertiary error on_error surface on_surface surface_variant on_surface_variant outline shadow hover on_hover".split():
+    print(f'{k} = "{p[k]}"')
+SEED
+fi
+
 echo "Blur por salida (que sync.toml no anule el blur)..."
 GD="$(dirname "$0")"
 sudo install -Dm755 "$GD/porphyx-greeter-blur" /usr/local/bin/porphyx-greeter-blur
