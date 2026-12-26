@@ -380,6 +380,18 @@ backup_and_copy "$REPO_DIR/config/fetch/config" "$HOME/.config/fetch/config"
 # Mismo logo que fastfetch: una sola fuente de verdad.
 backup_and_copy "$FF_SRC/logo.txt" "$HOME/.config/fetch/logo.txt"
 
+# KYU-ZEN-PERFIL: sin perfil no hay donde aplicar el tema; se crea con un arranque headless
+zen_apply="$HOME/.config/noctalia/templates/zen-browser/apply.sh"
+if command -v zen-browser >/dev/null 2>&1 && ! compgen -G "$HOME/.config/zen/*/prefs.js" >/dev/null; then
+  MOZ_HEADLESS=1 timeout -k 5 30 zen-browser --headless about:blank >/dev/null 2>&1 || true
+  rm -f "$HOME"/.config/zen/*/lock "$HOME"/.config/zen/*/.parentlock
+fi
+if compgen -G "$HOME/.config/zen/*/prefs.js" >/dev/null && [ -f "$zen_apply" ]; then
+  bash "$zen_apply" || echo "WARNING: could not theme Zen" >&2
+else
+  echo "WARNING: Zen profile not created, the theme applies on second launch" >&2
+fi
+
 # Zen: tema de Noctalia en el primer perfil
 zen_src="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 install -Dm755 "$zen_src/bin/porphyx-zen-theme" "$HOME/.local/bin/porphyx-zen-theme"
