@@ -43,7 +43,7 @@ if app is None or "wallpaper" not in app:
         frag = frag[frag.index("\n[appearance.wallpaper]"):]
     fixed = fixed.rstrip("\n") + "\n\n" + frag
 if "clock" not in tomllib.loads(fixed):
-    fixed = fixed.rstrip("\n") + '\n\n[clock]\ntime_format = "{:%-I:%M:%S%p}"\ndate_format = "{:%d/%m/%Y}"\n'
+    fixed = fixed.rstrip("\n") + '\n\n[clock]\ntime_format = "{:%-I:%M:%S %p}"\ndate_format = "{:%d/%m/%Y}"\n'
 if fixed != text:
     save(gt, fixed)
     print("greeter: greeter.toml actualizado")
