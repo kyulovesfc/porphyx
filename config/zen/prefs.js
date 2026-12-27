@@ -29,3 +29,4 @@ user_pref("mod.sameerasw_zen_animations", "1");
 user_pref("mod.sameerasw_zen_compact_sidebar_type", "0");
 user_pref("mod.sameerasw_zen_empty_tab_logo", "0");
 user_pref("mod.sameerasw_zen_light_tint", "2");
+user_pref("zen.view.use-single-toolbar", false);
