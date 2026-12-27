@@ -55,18 +55,39 @@ apply_accent() {
 }
 
 step_color() {
-  local out name hex label; local -a items=()
+  local name hex label i n sel=0 k k2 pad
+  local -a names=() labels=()
   while read -r name hex label; do
     case "$name" in ""|\#*) continue ;; esac
-    items+=("$name" "$label")
+    [ "$name" = "$PX_ACCENT" ] && sel=${#names[@]}
+    names+=("$name"); labels+=("$label")
   done < "$PX/accents.conf"
+  n=${#names[@]}
+  pad=$(( ($(tput cols 2>/dev/null || echo 80) - 30) / 2 ))
+  printf '\033[?25l\033[0m\033[2J'
   while :; do
-    apply_accent mono
-    out=$(wt --title "Color" --default-item "$PX_ACCENT" --menu "Accent color" 17 50 8 "${items[@]}") || return 1
-    PX_ACCENT="$out"
-    apply_accent "$out"
-    yn "Color" "Keep this color?" 8 40 && return 0
+    apply_accent "${names[$sel]}"
+    printf '\033[H\n\n\n%*s\033[35mPorphyx Linux\033[0m\033[K\n\n%*sAccent color\033[K\n\n' "$pad" "" "$pad" ""
+    for ((i = 0; i < n; i++)); do
+      if [ "$i" = "$sel" ]; then printf '%*s\033[30;45m > %-24s \033[0m\033[K\n' "$pad" "" "${labels[$i]}"
+      else printf '%*s   %s\033[K\n' "$pad" "" "${labels[$i]}"; fi
+    done
+    printf '\n%*sUp/Down to preview, Enter to choose\033[K\n' "$pad" ""
+    IFS= read -rsn1 k || { printf '\033[?25h'; return 1; }
+    if [ "$k" = $'\033' ]; then
+      read -rsn2 -t 0.1 k2 || k2=""
+      case "$k2" in
+        '[A') sel=$(( (sel + n - 1) % n )) ;;
+        '[B') sel=$(( (sel + 1) % n )) ;;
+        "") printf '\033[?25h'; return 1 ;;
+      esac
+    elif [ -z "$k" ]; then
+      break
+    fi
   done
+  PX_ACCENT="${names[$sel]}"
+  printf '\033[?25h\033[2J\033[H'
+  return 0
 }
 
 step_welcome() {
