@@ -16,6 +16,7 @@ verify_commit() {
 verified_pull() {
   [ -f "$SIGNERS" ] || { echo "ERROR: falta $SIGNERS" >&2; exit 1; }
   git -C "$REPO_DIR" fetch -q || { echo "ERROR: no se pudo descargar (sin red)" >&2; exit 1; }
+  git -C "$REPO_DIR" rev-parse -q --verify '@{u}' >/dev/null 2>&1 || { echo "ERROR: la rama actual de $REPO_DIR no sigue ninguna rama remota" >&2; exit 1; }
   verify_commit '@{u}'
   git -C "$REPO_DIR" merge -q --ff-only '@{u}' || { echo "ERROR: no se pudo actualizar $REPO_DIR (cambios locales)" >&2; exit 1; }
   verify_commit HEAD
