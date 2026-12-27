@@ -53,11 +53,14 @@ if [ -x /usr/local/bin/porphyx-snapshot-entries ]; then
   cmp -s "$ENTRIES_SRC" /usr/local/bin/porphyx-snapshot-entries || sudo install -m755 "$ENTRIES_SRC" /usr/local/bin/porphyx-snapshot-entries
   sudo /usr/local/bin/porphyx-snapshot-entries || echo "WARNING: snapshot boot entries not refreshed" >&2
 fi
+DOC=0
+sudo env PX_PRE="$PRE" bash "$HERE/porphyx-doctor.sh" || DOC=1
 [ "$RC" = 0 ] || { echo "ERROR: pacman failed ($RC); pre snapshot: ${PRE:-none}" >&2; exit "$RC"; }
 
 # KYU-PACNEW: pacman.conf is managed by repos.sh; merging its .pacnew would drop [porphyx] and the snapshot
 sudo rm -f /etc/pacman.conf.pacnew
 NEW="$(sudo find /etc -name '*.pacnew' 2>/dev/null || true)"
 if [ -n "$NEW" ]; then echo "review these .pacnew files:"; echo "$NEW"; fi
+[ "$DOC" = 0 ] || { echo "ERROR: el sistema se actualizo pero el chequeo de salud fallo" >&2; exit 1; }
 if [ "$BEFORE" != "$(kv)" ]; then echo "kernel, NVIDIA or systemd changed: reboot"; fi
 echo "system up to date"
