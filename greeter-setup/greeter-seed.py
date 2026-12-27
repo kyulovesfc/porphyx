@@ -51,7 +51,8 @@ if fixed != text:
 text = sync.read_text() if sync.exists() else ""
 app = tomllib.loads(text).get("appearance", {})
 if "palette" not in app and app.get("scheme", "Noctalia") == "Noctalia":
-    p = json.loads((here.parent / "config/noctalia/palettes/Porphyx.json").read_text())["dark"]
+    import sys; sys.dont_write_bytecode = True; sys.path.insert(0, str(here.parent / "porphyx")); import accent
+    p = json.loads(accent.recolor((here.parent / "config/noctalia/palettes/Porphyx.json").read_text(), accent.current()))["dark"]
     p["surface_variant"], p["outline"] = p["surface_container"], p["outline_variant"]
     keys = ("primary on_primary secondary on_secondary tertiary on_tertiary error on_error surface on_surface "
             "surface_variant on_surface_variant outline shadow hover on_hover").split()

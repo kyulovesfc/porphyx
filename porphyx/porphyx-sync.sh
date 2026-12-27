@@ -13,6 +13,11 @@ C="$REPO_DIR/config"
 N="$HOME/.config/noctalia"
 U="$HOME/.config/umbriel"
 
+# color de enfasis: se recolorea una copia del repo antes de comparar
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+cp -rT "$C" "$W"; C="$W"
+python3 "$REPO_DIR/porphyx/accent.py" "$C/noctalia/palettes" "$C/umbriel" "$C/foot"
+
 render() { local t e; t=$(mktemp); cp "$1" "$t"; shift; for e in "$@"; do sed -i "$e" "$t"; done; echo "$t"; }
 
 put_file() {

@@ -412,3 +412,6 @@ done
 
 
 echo "✓ done — log out and back in, then pick Umbriel for everything to take effect"
+
+echo "== Color de enfasis =="
+PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_DIR/porphyx/accent.py" "$HOME/.config/noctalia/palettes" "$HOME/.config/umbriel" "$HOME/.config/foot"
