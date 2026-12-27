@@ -9,7 +9,7 @@ HERE="$PX"
 unset PORPHYX_DESKTOP PORPHYX_APPS PORPHYX_DEFAULTS
 export NEWT_COLORS='
   root=white,black window=white,black border=magenta,black title=magenta,black roottext=magenta,black shadow=black,black
-  button=black,magenta actbutton=white,magenta compactbutton=white,black checkbox=white,black actcheckbox=black,magenta
+  button=white,black actbutton=black,magenta compactbutton=white,black checkbox=white,black actcheckbox=black,magenta
   entry=white,black disentry=gray,black label=white,black listbox=white,black actlistbox=black,magenta
   sellistbox=magenta,black actsellistbox=black,magenta textbox=white,black acttextbox=black,magenta helpline=white,black
   emptyscale=black,black fullscale=magenta,magenta'
@@ -22,13 +22,13 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 SYS_LANG=en_US; KEYMAP=us; TZONE=America/Mexico_City
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
-BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0
+BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0; PX_ACCENT=mono
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
 CFG=/tmp/porphyx-archinstall.json
 LOGF=/tmp/porphyx-installer.log
 STATE=/tmp/porphyx-installer.state
 DESK_DONE=0; APPS_DONE=0
-save_state() { ( umask 077; declare -p SYS_LANG KEYMAP TZONE DISK DISK_SIZE LAYOUT SWAP BOOT PLY PLY_ARCH PX_HOSTNAME PX_USERNAME ROOT_MODE SUDO SHELL_CHOICE KERN_ARCH SEL DE_LIST DESK_DONE APPS_DONE > "$STATE" 2>/dev/null ); }
+save_state() { ( umask 077; declare -p PX_ACCENT SYS_LANG KEYMAP TZONE DISK DISK_SIZE LAYOUT SWAP BOOT PLY PLY_ARCH PX_HOSTNAME PX_USERNAME ROOT_MODE SUDO SHELL_CHOICE KERN_ARCH SEL DE_LIST DESK_DONE APPS_DONE > "$STATE" 2>/dev/null ); }
 if [ -r "$STATE" ]; then . "$STATE" 2>/dev/null || true; fi
 
 ask_pass() {
@@ -43,6 +43,30 @@ ask_pass() {
   PASSHASH=$(printf '%s' "$a" | openssl passwd -6 -stdin)
   [ -n "$PASSHASH" ] || die "could not hash the password (openssl)"
   return 0
+}
+
+apply_accent() {
+  local hex
+  hex=$(awk -v n="$1" '$1==n{print $2}' "$PX/accents.conf")
+  [ -n "$hex" ] || return 0
+  awk -F, -v OFS=, -v c="$((16#${hex:0:2})) $((16#${hex:2:2})) $((16#${hex:4:2}))" \
+    'BEGIN{split(c,v," ")} {$6=v[NR]; $14=v[NR]; print}' /etc/porphyx-vtrgb > /tmp/porphyx-vtrgb &&
+    setvtrgb /tmp/porphyx-vtrgb 2>/dev/null || true
+}
+
+step_color() {
+  local out name hex label; local -a items=()
+  while read -r name hex label; do
+    case "$name" in ""|\#*) continue ;; esac
+    items+=("$name" "$label")
+  done < "$PX/accents.conf"
+  while :; do
+    apply_accent mono
+    out=$(wt --title "Color" --default-item "$PX_ACCENT" --menu "Accent color" 17 50 8 "${items[@]}") || return 1
+    PX_ACCENT="$out"
+    apply_accent "$out"
+    yn "Color" "Keep this color?" 8 40 && return 0
+  done
 }
 
 step_welcome() {
@@ -70,21 +94,6 @@ step_language() {
     msg "Language" "The locale ${out}.UTF-8 is not available." 8 56; return 1
   fi
   SYS_LANG="$out"; return 0
-}
-
-step_keyboard() {
-  local out k def; local -a km=() items=()
-  def="$KEYMAP"
-  case "$def" in la-latin1|us|es|br-abnt2|uk) ;; *) def=other ;; esac
-  out=$(wt --title "Keyboard" --default-item "$def" --menu "Console and login keyboard layout" 19 66 6 \
-    us "US English" la-latin1 "Latin American" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
-  if [ "$out" = other ]; then
-    mapfile -t km < <(localectl list-keymaps 2>/dev/null)
-    for k in "${km[@]}"; do items+=("$k" ""); done
-    out=$(wt --title "Keyboard" --default-item "$KEYMAP" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || return 1
-  fi
-  loadkeys "$out" 2>/dev/null || true
-  KEYMAP="$out"; loadkeys "$KEYMAP" >/dev/null 2>&1 || true; return 0
 }
 
 step_timezone() {
@@ -190,7 +199,7 @@ step_summary() {
   if [ "$SUDO" = 1 ]; then sudo_txt="sudo"; else sudo_txt="no sudo"; fi
   whiptail --backtitle "$BT" --title "Summary" --defaultno --yesno \
 "Language:   $SYS_LANG        Keyboard: $KEYMAP
-Time zone:  $TZONE
+Time zone:  $TZONE        Color: $PX_ACCENT
 
 Disk:       $DISK ($DISK_SIZE) will be ERASED
 Layout:     $LAYOUT, swap: $SWAP
@@ -357,6 +366,7 @@ do_install() {
   fi
   echo "== System snapshots"
   bash "$PX/porphyx-snapshots" /mnt >>"$LOGF" 2>&1 || echo "WARNING: could not set up system snapshots" >&2
+  mkdir -p /mnt/etc/porphyx && printf '%s\n' "$PX_ACCENT" > /mnt/etc/porphyx/accent
   echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
   bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
@@ -386,13 +396,13 @@ do_install() {
   case "$fsel" in 0) poweroff ;; 1) reboot ;; *) clear ;; esac
 }
 
-STEPS=(step_welcome step_language step_keyboard step_timezone step_disk step_boot step_user step_summary)
+STEPS=(step_color step_welcome step_language step_timezone step_disk step_boot step_user step_summary)
 i=0
 while [ "$i" -lt "${#STEPS[@]}" ]; do
   if "${STEPS[$i]}"; then
     save_state
     i=$((i + 1))
-  elif [ "$i" -le 1 ]; then
+  elif [ "$i" -eq 0 ]; then
     if yn "Quit" "Quit the installer?" 8 50; then clear; exit 1; fi
   else
     i=$((i - 1))
