@@ -9,7 +9,7 @@ HERE="$PX"
 unset PORPHYX_DESKTOP PORPHYX_APPS PORPHYX_DEFAULTS
 export NEWT_COLORS='
   root=white,black window=white,black border=magenta,black title=magenta,black roottext=magenta,black shadow=black,black
-  button=white,black actbutton=black,magenta compactbutton=white,black checkbox=white,black actcheckbox=black,magenta
+  button=black,magenta actbutton=black,magenta compactbutton=white,black checkbox=white,black actcheckbox=black,magenta
   entry=white,black disentry=gray,black label=white,black listbox=white,black actlistbox=black,magenta
   sellistbox=magenta,black actsellistbox=black,magenta textbox=white,black acttextbox=black,magenta helpline=white,black
   emptyscale=black,black fullscale=magenta,magenta'
