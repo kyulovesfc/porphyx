@@ -30,6 +30,7 @@ STATE=/tmp/porphyx-installer.state
 DESK_DONE=0; APPS_DONE=0
 save_state() { ( umask 077; declare -p PX_ACCENT SYS_LANG KEYMAP TZONE DISK DISK_SIZE LAYOUT SWAP BOOT PLY PLY_ARCH PX_HOSTNAME PX_USERNAME ROOT_MODE SUDO SHELL_CHOICE KERN_ARCH SEL DE_LIST DESK_DONE APPS_DONE > "$STATE" 2>/dev/null ); }
 if [ -r "$STATE" ]; then . "$STATE" 2>/dev/null || true; fi
+LAYOUT=btrfs; SWAP=zram
 
 ask_pass() {
   local a b
@@ -143,12 +144,7 @@ step_disk() {
   [ "${#items[@]}" -gt 0 ] || { msg "Disk" "No installable disks found." 8 50; die "no disks"; }
   out=$(wt --title "Disk" --default-item "$DISK" --menu "Select the disk to ERASE and install on" 16 70 6 "${items[@]}") || return 1
   DISK="$out"; DISK_SIZE=$(lsblk -dno SIZE "$DISK" | xargs)
-  out=$(wt --title "Disk layout" --default-item "$LAYOUT" --menu "Layout for $DISK (UEFI/GPT, 1 GiB EFI partition mounted at /boot)" 14 80 2 \
-    btrfs "btrfs with subvolumes @ @home @log @pkg @.snapshots (recommended)" \
-    ext4 "ext4, a single root partition") || return 1
-  LAYOUT="$out"
-  out=$(wt --title "Swap" --default-item "$SWAP" --menu "Swap" 12 70 2 zram "Compressed RAM swap (zram, recommended)" none "No swap") || return 1
-  SWAP="$out"; return 0
+  return 0
 }
 
 step_boot() {
@@ -316,25 +312,18 @@ do_install() {
   run wipefs -af "$P1" "$P2"
   run dd if=/dev/zero of="$P2" bs=1M count=16 status=none
   run mkfs.fat -F32 -n ESP "$P1"
-  if [ "$LAYOUT" = btrfs ]; then
-    run mkfs.btrfs -f -L porphyx "$P2"
-    udevadm settle
-    [ "$(blkid -p -s TYPE -o value "$P2" 2>/dev/null)" = btrfs ] || die "$P2 is not btrfs after mkfs (see $LOGF)"
-    run mount -t btrfs "$P2" /mnt
-    for sv in @ @home @log @pkg @.snapshots; do run btrfs subvolume create "/mnt/$sv"; done
-    run umount /mnt
-    run mount -o subvol=@,compress=zstd,noatime "$P2" /mnt
-    run mkdir -p /mnt/home /mnt/var/log /mnt/var/cache/pacman/pkg /mnt/.snapshots /mnt/boot
-    run mount -o subvol=@home,compress=zstd,noatime "$P2" /mnt/home
-    run mount -o subvol=@log,compress=zstd,noatime "$P2" /mnt/var/log
-    run mount -o subvol=@pkg,compress=zstd,noatime "$P2" /mnt/var/cache/pacman/pkg
-    run mount -o subvol=@.snapshots,compress=zstd,noatime "$P2" /mnt/.snapshots
-  else
-    run mkfs.ext4 -F -L porphyx "$P2"
-    udevadm settle
-    run mount -t ext4 "$P2" /mnt
-    run mkdir -p /mnt/boot
-  fi
+  run mkfs.btrfs -f -L porphyx "$P2"
+  udevadm settle
+  [ "$(blkid -p -s TYPE -o value "$P2" 2>/dev/null)" = btrfs ] || die "$P2 is not btrfs after mkfs (see $LOGF)"
+  run mount -t btrfs "$P2" /mnt
+  for sv in @ @home @log @pkg @.snapshots; do run btrfs subvolume create "/mnt/$sv"; done
+  run umount /mnt
+  run mount -o subvol=@,compress=zstd,noatime "$P2" /mnt
+  run mkdir -p /mnt/home /mnt/var/log /mnt/var/cache/pacman/pkg /mnt/.snapshots /mnt/boot
+  run mount -o subvol=@home,compress=zstd,noatime "$P2" /mnt/home
+  run mount -o subvol=@log,compress=zstd,noatime "$P2" /mnt/var/log
+  run mount -o subvol=@pkg,compress=zstd,noatime "$P2" /mnt/var/cache/pacman/pkg
+  run mount -o subvol=@.snapshots,compress=zstd,noatime "$P2" /mnt/.snapshots
   run mount -t vfat "$P1" /mnt/boot
   echo "== Installing (archinstall, silent)"
   # KYU-SNAPSHOT: pacstrap and pacman -Syu read only the frozen Arch snapshot (snapshot.conf), never the rolling mirrors

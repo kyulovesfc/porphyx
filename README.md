@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh 
 
 Boot the ISO and run `porphyx-install`.
 
-It needs internet and offers a text UI to connect. It asks for language, keyboard, time zone, disk (btrfs with subvolumes or ext4, zram swap or none), boot splash, computer name, user and root account (same password as the user, disabled, or its own). A summary is shown before anything is written. It does not ask about desktops or apps. `archinstall` runs underneath as the engine.
+It needs internet and offers a text UI to connect. It asks for language, keyboard, time zone, disk (always btrfs with subvolumes and zram swap), boot splash, computer name, user and root account (same password as the user, disabled, or its own). A summary is shown before anything is written. It does not ask about desktops or apps. `archinstall` runs underneath as the engine.
 
 After the base system, the installer runs `porphyx setup` inside it: Umbriel, Noctalia, a fixed app set, the dotfiles and greetd. Reboot and log in through the Noctalia greeter.
 
@@ -176,7 +176,7 @@ The installer pins the commit the ISO was built from (it falls back to `main` wi
 
 ## Snapshots and recovery
 
-On btrfs the installer creates `@`, `@home`, `@log`, `@pkg` and `@.snapshots`. snapper keeps 3 daily, 1 weekly and 1 monthly snapshot, plus a "Clean install" one that is always in the boot menu. Entries are regenerated automatically. Manual snapshot: `sudo snapper -c root create --description "..."`.
+The installer creates `@`, `@home`, `@log`, `@pkg` and `@.snapshots`. snapper keeps 3 daily, 1 weekly and 1 monthly snapshot, plus a "Clean install" one that is always in the boot menu. Entries are regenerated automatically. Manual snapshot: `sudo snapper -c root create --description "..."`.
 
 A snapshot boots as an overlay in RAM: changes made there are lost on reboot.
 
@@ -192,7 +192,7 @@ The previous system is kept as the subvolume `@.broken-<date>`; delete it yourse
 
 | Layer | Component |
 |---|---|
-| Base | Arch Linux, systemd-boot, btrfs or ext4, snapper, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth, ufw |
+| Base | Arch Linux, systemd-boot, btrfs, snapper, NetworkManager, zram swap, PipeWire, Bluetooth, keyd, Plymouth, ufw |
 | Desktop | Umbriel with Noctalia, the only session |
 | Shell | Noctalia v5: bar, launcher, control center, OSD, lock screen and plugins |
 | Login | greetd + noctalia-greeter with blurred background |
@@ -262,7 +262,7 @@ iso/build-iso.sh        # writes to iso/out/
 ## Limitations
 
 - UEFI only.
-- Snapshots need btrfs; snapshots and the EAC kernel need systemd-boot.
+- Snapshots and the EAC kernel need systemd-boot.
 - EAC needs Secure Boot with the keys enrolled.
 - Not tested on a wide range of hardware.
 - Umbriel and Noctalia config schemas may change.
