@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+ZEN_FRESH=0; compgen -G "$HOME/.config/zen/*/prefs.js" >/dev/null || ZEN_FRESH=1
 # install.sh — deploys the Porphyx dotfiles and the Noctalia/Umbriel environment (Arch).
 # Usage: clone the repo and run ./install.sh from its root.
 set -Eeuo pipefail
@@ -424,4 +425,11 @@ if pacman -Qq zen-browser-bin >/dev/null 2>&1; then
   cp -r "$REPO_DIR/config/zen" "$HOME/.local/share/porphyx/"
   "$HOME/.local/bin/porphyx-zen-mods" || echo "WARNING: could not install Zen mods" >&2
   sudo python3 "$REPO_DIR/porphyx/zen-policies.py" || echo "WARNING: could not set up Zen extensions" >&2
+fi
+
+# primer arranque invisible: las bienvenidas de las extensiones se abren aqui y se descartan
+if [ "$ZEN_FRESH" = 1 ] && pacman -Qq zen-browser-bin >/dev/null 2>&1; then
+  echo "== Zen: installing extensions =="
+  MOZ_HEADLESS=1 timeout -k 5 90 zen-browser --headless about:blank >/dev/null 2>&1 || true
+  rm -rf "$HOME"/.config/zen/*/{lock,.parentlock,sessionstore*,zen-sessions*}
 fi
