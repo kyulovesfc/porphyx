@@ -8,6 +8,12 @@ here = Path(__file__).resolve().parent
 gs = Path(sys.argv[1] if len(sys.argv) > 1 else "/var/lib/noctalia-greeter")
 gt, sync, wall = gs / "greeter.toml", gs / "sync.toml", gs / "wallpaper.png"
 MARK = "# Porphyx: apariencia del greeter"
+sys.dont_write_bytecode = True; sys.path.insert(0, str(here.parent / "porphyx")); import accent
+
+
+def image(default):
+    alt = here.parent / "config/accents" / accent.current() / default.name
+    return alt if alt.is_file() else default
 
 
 def parses(text):
@@ -29,7 +35,7 @@ def save(path, text):
 
 
 if not wall.exists():
-    shutil.copyfile(here.parent / "config/wallpapers/Porphyx_WPP.png", wall)
+    shutil.copyfile(image(here.parent / "config/wallpapers/Porphyx_WPP.png"), wall)
     wall.chmod(0o644)
 
 text = gt.read_text() if gt.exists() else ""
@@ -76,7 +82,7 @@ if user and user != "root":
     if not (current and Path(current[1]).is_file()):
         icon.parent.mkdir(parents=True, exist_ok=True)
         conf.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(here / "avatar.png", icon)
+        shutil.copyfile(image(here / "avatar.png"), icon)
         icon.chmod(0o644)
         text = re.sub(r"(?m)^Icon=.*\n?", "", text)
         conf.write_text(re.sub(r"(?m)^\[User\]\n?", lambda m: f"[User]\nIcon={icon}\n", text, count=1))

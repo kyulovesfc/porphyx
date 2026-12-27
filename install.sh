@@ -49,7 +49,9 @@ fi
 # Fondos y avatar en ~/Pictures/Wallpapers (ruta fija en ingles); las imagenes vienen en config/wallpapers.
 mkdir -p "$HOME/Pictures/Wallpapers"
 for f in "$REPO_DIR"/config/wallpapers/*; do
-  [ -e "$HOME/Pictures/Wallpapers/$(basename "$f")" ] || cp "$f" "$HOME/Pictures/Wallpapers/"
+  a="$REPO_DIR/config/accents/$(cat /etc/porphyx/accent 2>/dev/null || echo violet)/$(basename "$f")"
+  [ -f "$a" ] || a="$f"
+  [ -e "$HOME/Pictures/Wallpapers/$(basename "$f")" ] || cp "$a" "$HOME/Pictures/Wallpapers/"
 done
 mkdir -p "$HOME/.config/noctalia/palettes"
 backup_and_copy "$REPO_DIR/config/noctalia/palettes" "$HOME/.config/noctalia/palettes"
