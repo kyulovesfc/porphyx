@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh 
 
 Boot the ISO and run `porphyx-install`.
 
-It needs internet and offers a text UI to connect. It asks for language, keyboard, time zone, disk (always btrfs with subvolumes and zram swap), boot splash, computer name, user and root account (same password as the user, disabled, or its own). A summary is shown before anything is written. It does not ask about desktops or apps. `archinstall` runs underneath as the engine.
+It needs internet and offers a text UI to connect. It starts with the accent color and the keyboard, then asks for language, time zone, disk (always btrfs with subvolumes and zram swap), boot splash, computer name, user and root account (same password as the user, disabled, or its own). A summary is shown before anything is written. It does not ask about desktops or apps. `archinstall` runs underneath as the engine.
 
 After the base system, the installer runs `porphyx setup` inside it: Umbriel, Noctalia, a fixed app set, the dotfiles and greetd. Reboot and log in through the Noctalia greeter.
 
