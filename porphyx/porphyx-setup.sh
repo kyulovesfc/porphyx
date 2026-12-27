@@ -179,6 +179,7 @@ trap 'rm -rf "$TMPBIN"' EXIT
 chmod +x "$TMPBIN/paru"
 
 # porphyx command (setup, sync) in the system PATH, same commit as the repo
+sudo install -Dm644 "$REPO/porphyx/allowed_signers" /etc/porphyx/allowed_signers
 sudo install -Dm755 "$REPO/porphyx/porphyx" /usr/local/bin/porphyx || echo "WARNING: could not install /usr/local/bin/porphyx" >&2
 echo "== Dotfiles, Noctalia and Umbriel (install.sh) =="
 if [ "$NOCT" = 1 ]; then
