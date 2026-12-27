@@ -1,0 +1,9 @@
+sponsorBlocker@ajay.app sponsorblock
+{762f9885-5a13-4abd-9c77-433dcd38b8fd} return-youtube-dislikes
+{eb8aee6c-8239-4f5f-beed-9a4c55c76e32} ai-exporter-chatgpt-to-pdf
+addon@darkreader.org darkreader
+{7f4e2a91-6c83-4d15-9b72-a0e5f3c8146d} rovalra-roblox-improved-
+claude-toolbox@lugia19.com claude-qol
+enhancerforyoutube@maximerf.addons.mozilla.org enhancer-for-youtube
+claude_usage_tracker@lugia19.com claude-usage-tracker
+uBlock0@raymondhill.net ublock-origin

@@ -417,3 +417,11 @@ echo "✓ done — log out and back in, then pick Umbriel for everything to take
 
 echo "== Color de enfasis =="
 PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_DIR/porphyx/accent.py" "$HOME/.config/noctalia/palettes" "$HOME/.config/umbriel" "$HOME/.config/foot"
+
+echo "== Zen: mods y extensiones =="
+if pacman -Qq zen-browser-bin >/dev/null 2>&1; then
+  mkdir -p "$HOME/.local/share/porphyx"
+  cp -r "$REPO_DIR/config/zen" "$HOME/.local/share/porphyx/"
+  "$HOME/.local/bin/porphyx-zen-mods" || echo "WARNING: could not install Zen mods" >&2
+  sudo python3 "$REPO_DIR/porphyx/zen-policies.py" || echo "WARNING: could not set up Zen extensions" >&2
+fi

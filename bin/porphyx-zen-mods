@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Copia los mods de Zen y sus ajustes a cada perfil, una sola vez
+set -euo pipefail
+src="$HOME/.local/share/porphyx/zen"
+[ -d "$src" ] || exit 0
+for prefs in "$HOME"/.config/zen/*/prefs.js "$HOME"/.zen/*/prefs.js; do
+  [ -f "$prefs" ] || continue
+  p="${prefs%/prefs.js}"
+  [ ! -e "$p/.porphyx-zen-mods" ] || continue
+  [ ! -L "$p/lock" ] || continue
+  if [ ! -s "$p/zen-themes.json" ] || [ "$(tr -d '[:space:]' < "$p/zen-themes.json")" = "{}" ]; then
+    mkdir -p "$p/chrome"
+    cp -r "$src/zen-themes" "$p/chrome/"
+    cp "$src/zen-themes.css" "$p/chrome/"
+    cp "$src/zen-themes.json" "$p/"
+    cat "$src/prefs.js" >> "$prefs"
+  fi
+  touch "$p/.porphyx-zen-mods"
+done

@@ -4,6 +4,7 @@ apply="$HOME/.config/noctalia/templates/zen-browser/apply.sh"
 for _ in $(seq 300); do
     if compgen -G "$HOME/.config/zen/*/prefs.js" >/dev/null && [ -f "$apply" ]; then
         bash "$apply" || echo "porphyx-zen-theme: apply.sh falló" >&2
+        "$HOME/.local/bin/porphyx-zen-mods" || echo "porphyx-zen-theme: mods fallaron" >&2
         exit 0
     fi
     sleep 2
