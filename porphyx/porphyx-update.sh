@@ -39,7 +39,7 @@ sudo pacman -S --needed --noconfirm archlinux-keyring
 
 # snapper pre/post, unless snap-pac already does it
 PRE=""
-if [ -e /etc/snapper/configs/root ] && ! pacman -Qq snap-pac >/dev/null 2>&1; then
+if [ "$N" -gt 0 ] && [ -e /etc/snapper/configs/root ] && ! pacman -Qq snap-pac >/dev/null 2>&1; then
   PRE="$(sudo snapper -c root create --type pre --print-number --cleanup-algorithm number --description "porphyx update")"
 fi
 RC=0
