@@ -19,7 +19,7 @@ sed -i "s|^Include *= */etc/pacman.d/mirrorlist|Server = https://archive.archlin
 PX_MIRROR_PORT=8992 timeout 3600 python3 "$REPO_DIR/porphyx/porphyx-mirror" >/dev/null 2>&1 &
 sed -i "s|^Server = https://archive.archlinux.org/repos/$SNAP/.*|Server = http://127.0.0.1:8992/repos/$SNAP/\$repo/os/\$arch\n&|" "$W/profile/pacman.conf"
 [ "$(grep -c "^Server = https://archive.archlinux.org/repos/$SNAP/" "$W/profile/pacman.conf")" -ge 2 ] || { echo "ERROR: could not pin the ISO profile to the snapshot" >&2; exit 1; }
-sed -i 's|^iso_name=.*|iso_name="Porphyx-Zeph"|; s|^iso_application=.*|iso_application="Porphyx-Zeph Live/Installer"|' "$W/profile/profiledef.sh"
+sed -i 's|^iso_name=.*|iso_name="Porphyx-Zephirus-alpha"|; s|^iso_application=.*|iso_application="Porphyx-Zephirus Live/Installer"|' "$W/profile/profiledef.sh"
 
 A="$W/profile/airootfs/opt/porphyx"
 mkdir -p "$A"
