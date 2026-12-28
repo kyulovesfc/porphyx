@@ -51,5 +51,12 @@ ln -sf /usr/lib/systemd/system/NetworkManager-wait-online.service "$S/network-on
 
 # KYU-ISO-BRAND
 bash "$HERE/brand.sh" "$W/profile" "$REPO_DIR"
+# KYU-ISO-OFFLINE: PX_OFFLINE=1 ships the package repo inside the ISO (/opt/porphyx/repo); zstd because packages are already compressed
+if [ "${PX_OFFLINE:-0}" = 1 ]; then
+  bash "$REPO_DIR/tools/offline-repo.sh"
+  cp -r "$HOME/.cache/porphyx-offline/repo" "$A/repo"
+  sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '3' '-b' '1M')|; s|^iso_name=.*|iso_name=\"Porphyx-Zephyrus-alpha-offline\"|" "$W/profile/profiledef.sh"
+  grep -q "^airootfs_image_tool_options=('-comp' 'zstd'" "$W/profile/profiledef.sh" || { echo "ERROR: could not set the offline image options" >&2; exit 1; }
+fi
 sudo mkarchiso -v -w "$W/work" -o "$OUT" "$W/profile"
 /usr/bin/ls -lh "$OUT"
