@@ -385,7 +385,7 @@ do_install() {
   fi
   echo "== Kernels (Arch, Porphyx EAC and linux-lts) =="
   bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
-  if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the EAC/LTS kernels were not fully set up (see $LOGF)" >&2; fi
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the EAC/LTS kernels were not fully set up (see $LOGF)" >&2; PX_KERN_FAIL=1; fi
   echo "TIME $(date +%T) kernels-done" >> "$LOGF"
   # KYU-FINAL-EARLY: boot splash runs before the desktop stage, so a failed stage cannot skip it
   if [ "$PLY" = porphyx ] && [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
@@ -409,10 +409,12 @@ do_install() {
     msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66 || true
   fi
   echo "TIME $(date +%T) stage-done" >> "$LOGF"
+  [ -z "${PX_AUTO:-}" ] || px_auto_unit
   install -Dm600 "$LOGF" /mnt/var/log/porphyx-installer.log || echo "WARNING: could not keep the installer log" >&2
   sync
   umount -R /mnt 2>/dev/null
   clear
+  [ -z "${PX_AUTO:-}" ] || px_auto_done
   local -a fopts=("Power off (recommended)" "Reboot" "Stay in the live system")
   local fsel=0 fi_ fk fk2
   printf '\n  Porphyx Linux is installed. Remove the installation medium before booting.\n\n'
@@ -433,6 +435,10 @@ do_install() {
   tput cnorm 2>/dev/null || true
   case "$fsel" in 0) poweroff ;; 1) reboot ;; *) clear ;; esac
 }
+
+# KYU-VMTEST: unattended mode, QEMU only (tools/vm-test.sh)
+. "$PX/porphyx-autotest"
+px_auto_start
 
 STEPS=(step_color step_welcome step_language step_timezone step_disk step_boot step_user step_summary)
 i=0

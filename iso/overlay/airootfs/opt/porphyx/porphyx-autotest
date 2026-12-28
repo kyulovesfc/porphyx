@@ -1,0 +1,71 @@
+# porphyx-autotest - unattended install for tools/vm-test.sh. Sourced by porphyx-installer.
+# Runs only inside QEMU and only when the host passes the answers file through fw_cfg.
+PX_RAW=/sys/firmware/qemu_fw_cfg/by_name/opt/porphyx/answers/raw
+PX_PORT=/dev/virtio-ports/px.result
+
+px_get() { sed -n "s/^$1=//p" "$PX_RAW" | head -n 1; }
+
+px_auto_report() {
+  local rc=$?
+  {
+    command cat "$LOGF" 2>/dev/null
+    [ "${PX_OK:-0}" = 1 ] || tail -n 80 /var/log/archinstall/install.log 2>/dev/null
+    if [ "${PX_OK:-0}" = 1 ]; then echo "PX INSTALL=ok"; else echo "PX INSTALL=fail rc=$rc"; fi
+  } > "$PX_PORT" 2>/dev/null
+  sync
+  poweroff
+}
+
+px_auto_start() {
+  case "$(systemd-detect-virt --vm 2>/dev/null)" in kvm|qemu) ;; *) return 0 ;; esac
+  modprobe qemu_fw_cfg 2>/dev/null
+  [ -r "$PX_RAW" ] || return 0
+  PX_AUTO=1
+  trap px_auto_report EXIT
+  msg() { :; }
+  PX_ACCENT=$(px_get accent); SYS_LANG=$(px_get lang); KEYMAP=$(px_get keymap); TZONE=$(px_get timezone)
+  DISK=/dev/vda; DISK_SIZE=$(lsblk -dno SIZE "$DISK" | xargs)
+  BOOT=Systemd-boot; PLY=porphyx; PLY_ARCH=bgrt
+  PX_HOSTNAME=pxtest; PX_USERNAME=$(px_get user); ROOT_MODE=same; SUDO=1
+  UHASH=$(px_get password | openssl passwd -6 -stdin); ROOTHASH="$UHASH"
+  for _ in $(seq 1 120); do systemctl is-active --quiet pacman-init.service && break; sleep 1; done
+  local up=0
+  for _ in $(seq 1 60); do curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1 && { up=1; break; }; sleep 2; done
+  [ "$up" = 1 ] || die "autotest: no network"
+  pacman -Sy >/dev/null 2>&1 || true
+  do_install
+  exit 1
+}
+
+# called while /mnt is still mounted: adds the one-shot check of the first boot
+px_auto_unit() {
+  grep -qF '== Check (rc=0)' "$LOGF" || die "autotest: the desktop stage failed"
+  [ -z "${PX_KERN_FAIL:-}" ] || die "autotest: the EAC/LTS kernels failed"
+  cat > /mnt/usr/local/lib/porphyx-vmtest.sh <<'PXB'
+state=$(timeout 600 systemctl is-system-running --wait)
+sleep 30
+bad=0
+{
+  echo "system: $state"
+  failed=$(systemctl --failed --no-legend --plain | awk '{print $1}' | xargs)
+  [ -z "$failed" ] || { echo "FALLA: servicios fallidos: $failed"; bad=1; }
+  systemctl is-active --quiet greetd || { echo "FALLA: greetd no está activo"; bad=1; }
+  bash "/home/$1/porphyx/porphyx/porphyx-doctor.sh" || bad=1
+  if [ "$bad" = 1 ]; then journalctl -b -p err --no-pager | tail -n 60; echo "PX RESULT=fail"; else echo "PX RESULT=ok"; fi
+} > /dev/virtio-ports/px.result 2>&1
+systemctl poweroff
+PXB
+  cat > /mnt/etc/systemd/system/porphyx-vmtest.service <<PXU
+[Unit]
+Description=Porphyx VM test (only installed by the automatic test)
+
+[Service]
+ExecStart=/usr/bin/bash /usr/local/lib/porphyx-vmtest.sh $PX_USERNAME
+
+[Install]
+WantedBy=multi-user.target
+PXU
+  arch-chroot /mnt systemctl enable porphyx-vmtest.service >>"$LOGF" 2>&1 || die "autotest: could not enable the test unit"
+}
+
+px_auto_done() { PX_OK=1; exit 0; }
