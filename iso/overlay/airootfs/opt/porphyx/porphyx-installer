@@ -21,7 +21,7 @@ yn()  { whiptail --backtitle "$BT" --title "$1" --yesno "$2" "${3:-10}" "${4:-70
 die() { echo "ERROR: $*" >&2; exit 1; }
 # searchable list: items on stdin (value, tab, description); prints the chosen value
 pick() {
-  fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop=18 \
+  fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop="${2:-18}" \
     --highlight-line --color=16,fg+:black,bg+:magenta,hl:magenta,hl+:black:underline,pointer:black:magenta,gutter:-1,prompt:magenta,info:magenta,separator:magenta,spinner:magenta,header:white \
     --prompt="$1: " --header="Type to search. Enter: choose. Esc: back." | cut -f1
 }
@@ -128,10 +128,17 @@ step_language() {
   SYS_LANG="$out"; return 0
 }
 
+# zone, tab, country and region (tzdata), so typing a country lists all of its zones
+list_timezones() {
+  awk -F'\t' 'FNR==1{f++} /^#/{next} f==1{c[$1]=$2; next} {print $3 "\t" c[$1] (NF>3 ? " - " $4 : "")}' \
+    /usr/share/zoneinfo/iso3166.tab /usr/share/zoneinfo/zone.tab | sort
+  printf 'UTC\t\n'
+}
+
 step_timezone() {
   local out
   clear
-  out=$({ [ -z "$TZONE" ] || echo "$TZONE"; timedatectl list-timezones 2>/dev/null | grep -E "^(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/|^UTC$"; } | awk 'seen[$0]++ == 0' | pick "Time zone (city or region)") || return 1
+  out=$(list_timezones | awk -F'\t' -v c="$TZONE" '$1==c{print; next} {r[++n]=$0} END{for(i=1;i<=n;i++) print r[i]}' | pick "Time zone (country or city)" 34) || return 1
   [ -n "$out" ] || return 1
   TZONE="$out"; return 0
 }
