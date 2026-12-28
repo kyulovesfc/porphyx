@@ -267,3 +267,7 @@ iso/build-iso.sh        # writes to iso/out/
 - EAC needs Secure Boot with the keys enrolled.
 - Not tested on a wide range of hardware.
 - Umbriel and Noctalia config schemas may change.
+
+## License
+
+Porphyx is licensed under the GNU GPL v3.0 or later (see `LICENSE`). Third-party files in this repository (cursor theme, mpv scripts and fonts, Zen mods) keep their own licenses and are not covered by it.
