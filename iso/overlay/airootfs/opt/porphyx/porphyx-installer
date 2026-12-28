@@ -346,6 +346,7 @@ do_install() {
   run mount -o subvol=@pkg,compress=zstd,noatime "$P2" /mnt/var/cache/pacman/pkg
   run mount -o subvol=@.snapshots,compress=zstd,noatime "$P2" /mnt/.snapshots
   run mount -t vfat "$P1" /mnt/boot
+  echo "TIME $(date +%T) start" >> "$LOGF"
   echo "== Installing (archinstall, silent)"
   # KYU-SNAPSHOT: pacstrap and pacman -Syu read only the frozen Arch snapshot (snapshot.conf), never the rolling mirrors
   SNAP=$(sed -n 's/^PX_SNAPSHOT=//p' "$PX/snapshot.conf" 2>/dev/null | head -n 1)
@@ -367,6 +368,7 @@ do_install() {
     echo "archinstall exited with code $out. Log: /var/log/archinstall/install.log" >&2
     exit "$out"
   fi
+  echo "TIME $(date +%T) archinstall-done" >> "$LOGF"
   echo "== Final touches"
   case "$ROOT_MODE" in
     off) arch-chroot /mnt passwd -l root >/dev/null 2>&1 || true ;;
@@ -384,6 +386,7 @@ do_install() {
   echo "== Kernels (Arch, Porphyx EAC and linux-lts) =="
   bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the EAC/LTS kernels were not fully set up (see $LOGF)" >&2; fi
+  echo "TIME $(date +%T) kernels-done" >> "$LOGF"
   # KYU-FINAL-EARLY: boot splash runs before the desktop stage, so a failed stage cannot skip it
   if [ "$PLY" = porphyx ] && [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
     cp -r /usr/share/plymouth/themes/porphyx /mnt/usr/share/plymouth/themes/
@@ -399,11 +402,14 @@ do_install() {
   bash "$PX/porphyx-snapshots" /mnt >>"$LOGF" 2>&1 || echo "WARNING: could not set up system snapshots" >&2
   set_clock_locale || echo "WARNING: could not set the clock locale" >&2
   mkdir -p /mnt/etc/porphyx && printf '%s\n' "$PX_ACCENT" > /mnt/etc/porphyx/accent
+  echo "TIME $(date +%T) snapshots-done" >> "$LOGF"
   echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
   bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     msg "Porphyx setup" "The desktop stage reported errors. The base system is installed; after booting run: porphyx setup\n\nDetails: $LOGF" 12 66 || true
   fi
+  echo "TIME $(date +%T) stage-done" >> "$LOGF"
+  install -Dm600 "$LOGF" /mnt/var/log/porphyx-installer.log || echo "WARNING: could not keep the installer log" >&2
   sync
   umount -R /mnt 2>/dev/null
   clear

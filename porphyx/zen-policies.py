@@ -17,6 +17,7 @@ for line in (repo / "config/zen/extensions.txt").read_text().split("\n"):
     if line:
         ident, slug = line.split()
         ext[ident] = {"installation_mode": "normal_installed",
+                      "default_area": "menupanel",
                       "install_url": f"https://addons.mozilla.org/firefox/downloads/latest/{slug}/latest.xpi"}
 dest.parent.mkdir(parents=True, exist_ok=True)
 dest.write_text(json.dumps(data, indent=2) + "\n")
