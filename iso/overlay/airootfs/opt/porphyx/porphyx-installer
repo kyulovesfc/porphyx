@@ -288,6 +288,18 @@ run() {
   [ "$rc" -eq 0 ] || die "failed (exit $rc): $*"
 }
 
+# 12 h clock: some locales have no AM/PM text (es_MX, de_DE...), so LC_TIME borrows one that does
+set_clock_locale() {
+  local cur alt
+  cur=$(arch-chroot /mnt env LC_ALL="$SYS_LANG.UTF-8" locale am_pm 2>/dev/null | tr -d '; \n')
+  [ -z "$cur" ] || return 0
+  case "$SYS_LANG" in es_*) alt=es_CO ;; ar_*) alt=ar_AE ;; *) alt=en_US ;; esac
+  sed -i "s/^#$alt\.UTF-8 /$alt.UTF-8 /" /mnt/etc/locale.gen
+  grep -q "^$alt\.UTF-8 " /mnt/etc/locale.gen && arch-chroot /mnt locale-gen >>"$LOGF" 2>&1 || return 1
+  sed -i '/^LC_TIME=/d' /mnt/etc/locale.conf
+  echo "LC_TIME=$alt.UTF-8" >> /mnt/etc/locale.conf
+}
+
 do_install() {
   local P1 P2 out
   clear
@@ -378,6 +390,7 @@ do_install() {
   fi
   echo "== System snapshots"
   bash "$PX/porphyx-snapshots" /mnt >>"$LOGF" 2>&1 || echo "WARNING: could not set up system snapshots" >&2
+  set_clock_locale || echo "WARNING: could not set the clock locale" >&2
   mkdir -p /mnt/etc/porphyx && printf '%s\n' "$PX_ACCENT" > /mnt/etc/porphyx/accent
   echo "== Desktop, apps and greeter (porphyx setup inside the new system)"
   bash "$PX/porphyx-stage" "$PX_USERNAME" 2>&1 | tee -a "$LOGF"
