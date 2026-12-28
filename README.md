@@ -51,9 +51,9 @@ For anyone, human or AI agent, changing this repo or an installed system.
 
 ## Download
 
-**[porphyx-latest-x86_64.iso](https://github.com/kyulovesfc/porphyx/releases/download/iso/porphyx-latest-x86_64.iso)** (UEFI only)
+**[Download from SourceForge](https://sourceforge.net/projects/porphyx/files/zephyrus-alpha/)** (UEFI only)
 
-Or from any Linux terminal, which also verifies the sha256:
+Or from any Linux terminal, which also verifies the signature and the sha256:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh | bash
