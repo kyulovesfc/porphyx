@@ -1,0 +1,9 @@
+# porphyx-boot-count - gives the Arch kernel entry three boot tries (systemd-boot Automatic Boot Assessment).
+# systemd-boot does the counting and the fallback; this only puts the counter in the entry name.
+E="${PX_ROOT:-}/boot/loader/entries"
+for f in "$E"/linux.conf "$E"/linux+*.conf; do
+  [ -f "$f" ] || continue
+  [ "$f" = "$E/linux+3.conf" ] || mv -f "$f" "$E/linux+3.conf"
+  echo "Porphyx: the new kernel gets 3 boot tries; if they fail, LTS boots"
+  break
+done

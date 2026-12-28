@@ -239,7 +239,7 @@ if env["MAKE_EAC"] == "1":
         print("WARNING: unexpected archinstall entry format, no EAC entry")
         bad = True
 if env["MAKE_ARCH"] == "1":
-    body = variant(lines, "linux-lts", "linux", "Porphyx", [], "10-linux")
+    body = variant(lines, "linux-lts", "linux", "Porphyx", ["panic=30"], "10-linux")
     if body:
         write("linux.conf", body)
         wrote_arch = True
@@ -253,8 +253,9 @@ elif env["SET_DEFAULT"] == "1" and wrote_eac:
     dflt = "cachyos-eac.conf"
 if dflt:
     txt = open(loader).read() if os.path.exists(loader) else ""
-    if re.search(r"^default\s", txt, re.M):
-        txt = re.sub(r"^default\s.*$", "default " + dflt, txt, flags=re.M)
+    txt = re.sub(r"^(preferred|default)\s.*\n?", "", txt, flags=re.M)
+    if dflt == "linux.conf":
+        txt = "preferred linux.conf\ndefault *_linux-lts.conf\n" + txt
     else:
         txt = "default " + dflt + "\n" + txt
     with open(loader, "w") as fh:
@@ -264,12 +265,20 @@ sys.exit(1 if bad else 0)
 PYEOF
 if [ "$?" -ne 0 ]; then RC=1; warn "could not write the boot entries"; fi
 
+if [ -f "$ENTRIES/linux.conf" ]; then
+  install -Dm755 "$PX/porphyx-boot-count" "$ROOT/usr/local/bin/porphyx-boot-count" || { RC=1; warn "porphyx-boot-count was not installed"; }
+  mkdir -p "$ROOT/etc/pacman.d/hooks"
+  printf '%s\n' '[Trigger]' 'Operation = Upgrade' 'Operation = Install' 'Type = Package' 'Target = linux' 'Target = nvidia-open' '' \
+    '[Action]' 'Description = Arming the boot counter of the new kernel...' 'When = PostTransaction' \
+    'Exec = /usr/bin/bash /usr/local/bin/porphyx-boot-count' > "$ROOT/etc/pacman.d/hooks/96-porphyx-boot-count.hook"
+fi
+
 echo "== Result"
 for e in "$ENTRIES"/*.conf; do
   [ -f "$e" ] || continue
   printf '  %-34s %s\n' "$(basename "$e")" "$(sed -n 's/^title[[:space:]]*//p' "$e" | head -n 1)"
 done
-if [ -f "$LOADER" ]; then grep '^default' "$LOADER" | sed 's/^/  loader.conf: /'; fi
+if [ -f "$LOADER" ]; then grep -E '^(preferred|default)' "$LOADER" | sed 's/^/  loader.conf: /'; fi
 df -h "$ROOT/boot" 2>/dev/null | tail -n 1 | sed 's/^/  ESP: /'
 if [ "$MAKE_EAC" = 1 ]; then
   echo "EAC: Easy Anti-Cheat also needs Secure Boot with the CachyOS EAC CA enrolled. Without it the kernel still boots."

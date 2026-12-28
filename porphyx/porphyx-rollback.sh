@@ -67,6 +67,10 @@ TS="$(date +%Y%m%d-%H%M%S)"
 mv "$TOP/@" "$TOP/@.broken-$TS"
 mv "$NEW" "$TOP/@" || { mv "$TOP/@.broken-$TS" "$TOP/@"; die "no se pudo colocar el nuevo @"; }
 DONE=1
+# the restored kernel starts clean: the entry loses its boot counter
+for f in /boot/loader/entries/linux+*.conf; do
+  [ -f "$f" ] && mv -f "$f" /boot/loader/entries/linux.conf
+done
 sync
 /usr/local/bin/porphyx-snapshot-entries || echo "AVISO: no se regeneraron las entradas de snapshots" >&2
 echo "OK: snapshot #$N restaurado. El sistema anterior quedo en @.broken-$TS. Reinicia y elige Porphyx."

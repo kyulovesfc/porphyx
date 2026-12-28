@@ -32,7 +32,7 @@ vm() { # <log> <time limit> [extra qemu args]
   timeout "$limit" qemu-system-x86_64 -name porphyx-vmtest -enable-kvm -machine q35 -cpu host -smp 4 -m 8G \
     -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=$D/vars.fd" \
     -drive "if=none,id=hd,format=qcow2,file=$D/disk.qcow2" -device virtio-blk-pci,drive=hd,bootindex=2 \
-    -nic user,model=virtio-net-pci -device virtio-vga -display "$DISPLAY_OPT" -no-reboot \
+    -nic user,model=virtio-net-pci -device virtio-vga -display "$DISPLAY_OPT" \
     -device virtio-serial-pci -chardev "file,id=px,path=$log" -device virtserialport,chardev=px,name=px.result \
     "$@"
 }
@@ -40,11 +40,11 @@ fail() { echo; [ -s "$1" ] && tail -n 40 "$1"; echo "FALLÓ ($2). Log: $1"; exit
 
 SECONDS=0
 echo "== 1/2 instalando (no toques la ventana)"
-vm "$D/install.log" 3600 -fw_cfg "name=opt/porphyx/answers,file=$D/answers" \
+vm "$D/install.log" 3600 -no-reboot -fw_cfg "name=opt/porphyx/answers,file=$D/answers" \
   -drive "if=none,id=cd,media=cdrom,readonly=on,file=$ISO" -device ide-cd,drive=cd,bootindex=1 || fail "$D/install.log" "la instalación no terminó"
 grep -q '^PX INSTALL=ok' "$D/install.log" || fail "$D/install.log" "instalación"
-echo "== 2/2 primer arranque"
-vm "$D/boot.log" 900 || fail "$D/boot.log" "el primer arranque no terminó"
+echo "== 2/2 arranques: normal, kernel actualizado y kernel roto (verás panics, es a propósito)"
+vm "$D/boot.log" 1500 || fail "$D/boot.log" "el primer arranque no terminó"
 grep -q '^PX RESULT=ok' "$D/boot.log" || fail "$D/boot.log" "primer arranque"
-grep -E '^(AVISO|doctor:)' "$D/boot.log" || true
+grep -E '^(==|AVISO|doctor:)' "$D/boot.log" || true
 echo "PASÓ en $((SECONDS / 60)) min. Logs: $D"

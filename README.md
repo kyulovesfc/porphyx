@@ -171,6 +171,8 @@ The installer pins the commit the ISO was built from (it falls back to `main` wi
 | `Porphyx (EAC)` | CachyOS `linux-cachyos-eac`, signed by CachyOS | Games with Easy Anti-Cheat. Optional, the installer asks (default: no) |
 | LTS | `linux-lts` | Fallback |
 
+**Automatic fallback.** After a kernel update the `Porphyx` entry gets three boot tries (systemd-boot boot counting). If none succeeds, LTS boots. A hang without a kernel panic still needs a manual power off.
+
 **Secure Boot.** Needed for EAC. Clear the keys in the BIOS (Setup Mode), then run `sudo porphyx-secureboot` once. It enrolls the Porphyx keys, the Microsoft keys and, when present, the CachyOS EAC CA. `sbctl verify` lists the EAC kernel as unsigned: that is expected.
 
 **GPU.** NVIDIA, AMD, Intel and virtio are detected and drivers are adjusted.

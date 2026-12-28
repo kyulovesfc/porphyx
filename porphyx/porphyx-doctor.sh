@@ -43,6 +43,10 @@ for k in "$R"/boot/vmlinuz-*; do
 done
 
 E="$R/boot/loader/entries/linux.conf"
+for c in "$E" "$R"/boot/loader/entries/linux+*.conf; do
+  [ -f "$c" ] && { E="$c"; break; }
+done
+case "$E" in */linux+0*) warn "el kernel principal agoto sus intentos de arranque: esta entrando LTS" ;; esac
 if [ -f "$E" ]; then
   while read -r key path _; do
     case "$key" in

@@ -36,17 +36,18 @@ def kv(lines, key):
 
 
 def pick_default():
-    pat = None
+    pats = {}
     if os.path.exists(LOADER):
         for l in open(LOADER):
-            m = re.match(r"^default\s+(\S+)", l)
+            m = re.match(r"^(preferred|default)\s+(\S+)", l)
             if m:
-                pat = m.group(1)
+                pats[m.group(1)] = m.group(2)
     names = sorted(os.path.basename(f) for f in glob.glob(ENT + "/*.conf")
                    if not os.path.basename(f).startswith(PREFIX))
-    if pat:
-        for n in names:
-            if fnmatch.fnmatch(n, pat) or fnmatch.fnmatch(n[:-5], pat):
+    for pat in (pats.get("preferred"), pats.get("default")):
+        for n in names if pat else []:
+            ident = re.sub(r"\+\d+(-\d+)?(?=\.conf$)", "", n)  # the boot counter is not part of the id
+            if fnmatch.fnmatch(ident, pat) or fnmatch.fnmatch(ident[:-5], pat):
                 return os.path.join(ENT, n)
     return os.path.join(ENT, names[0]) if names else None
 

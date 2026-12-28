@@ -47,18 +47,42 @@ px_auto_unit() {
     die "autotest: there is an EAC entry but it was not selected"
   fi
   cat > /mnt/usr/local/lib/porphyx-vmtest.sh <<'PXB'
+F=/var/lib/porphyx-vmtest-stage
+E=/boot/loader/entries
+stage=$(command cat "$F" 2>/dev/null || echo 1)
 state=$(timeout 600 systemctl is-system-running --wait)
 sleep 30
 bad=0
+fail() { echo "FALLA: $*"; bad=1; }
 {
-  echo "system: $state"
-  failed=$(systemctl --failed --no-legend --plain | awk '{print $1}' | xargs)
-  [ -z "$failed" ] || { echo "FALLA: servicios fallidos: $failed"; bad=1; }
-  systemctl is-active --quiet greetd || { echo "FALLA: greetd no está activo"; bad=1; }
-  bash "/home/$1/porphyx/porphyx/porphyx-doctor.sh" || bad=1
-  if [ "$bad" = 1 ]; then journalctl -b -p err --no-pager | tail -n 60; echo "PX RESULT=fail"; else echo "PX RESULT=ok"; fi
+  running=$(command cat "/usr/lib/modules/$(uname -r)/pkgbase")
+  echo "== arranque $stage: kernel $running, system $state"
+  if [ "$stage" = 3 ]; then
+    [ "$running" = linux-lts ] || fail "con el kernel roto debia entrar LTS"
+    [ -f "$E/linux+0-3.conf" ] || fail "la entrada rota no agoto sus 3 intentos"
+  else
+    [ "$running" = linux ] || fail "no arranco el kernel principal"
+    [ -f "$E/linux.conf" ] || fail "la entrada no quedo marcada como buena"
+    failed=$(systemctl --failed --no-legend --plain | awk '{print $1}' | xargs)
+    [ -z "$failed" ] || fail "servicios fallidos: $failed"
+    systemctl is-active --quiet greetd || fail "greetd no esta activo"
+    bash "/home/$1/porphyx/porphyx/porphyx-doctor.sh" || bad=1
+  fi
+  if [ "$bad" = 0 ] && [ "$stage" = 1 ]; then
+    pacman -S --noconfirm linux || fail "no se pudo reinstalar linux"
+    [ -f "$E/linux+3.conf" ] || fail "el hook de pacman no armo el contador"
+  elif [ "$bad" = 0 ] && [ "$stage" = 2 ]; then
+    bash /usr/local/bin/porphyx-boot-count
+    echo roto > /boot/initramfs-linux.img
+    echo "initramfs roto a proposito: se esperan 3 panics y despues LTS"
+  fi
+  if [ "$bad" = 1 ]; then journalctl -b -p err --no-pager | tail -n 60; echo "PX RESULT=fail"
+  elif [ "$stage" = 3 ]; then echo "PX RESULT=ok"; fi
 } > /dev/virtio-ports/px.result 2>&1
-systemctl poweroff
+if [ "$bad" = 1 ] || [ "$stage" = 3 ]; then systemctl poweroff; exit 0; fi
+echo $((stage + 1)) > "$F"
+sync
+systemctl reboot
 PXB
   cat > /mnt/etc/systemd/system/porphyx-vmtest.service <<PXU
 [Unit]
