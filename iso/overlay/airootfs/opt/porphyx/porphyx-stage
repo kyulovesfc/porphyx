@@ -27,13 +27,13 @@ ls -l "$ROOT/etc/sudoers.d"; grep -n include "$ROOT/etc/sudoers"
 # trust anchor from the ISO, never from the cloned repo
 install -Dm644 "$(dirname "$(readlink -f "$0")")/allowed_signers" "$ROOT/etc/porphyx/allowed_signers" || { echo "ERROR: the ISO has no allowed_signers" >&2; exit 1; }
 
-# KYU-OFFLINE: the repo comes from the signed commit bundled in the ISO; the signature is checked below as always
+# KYU-OFFLINE: the repo comes from the signed commit shipped in the ISO; the signature is checked below as always
 OFF=0
 if [ -e "$ROOT/etc/porphyx/offline-install" ]; then
   OFF=1
   PXD="$(dirname "$(readlink -f "$0")")"
   install -Dm644 "$PXD/flathub.flatpakrepo" "$ROOT/var/lib/porphyx/flathub.flatpakrepo"
-  arch-chroot "$ROOT" runuser -u "$U" -- env HOME="/home/$U" sh -c 'cd "$HOME" && git init -q -b main porphyx && git -C porphyx fetch -q /opt/porphyx/porphyx.bundle HEAD && git -C porphyx reset -q --hard FETCH_HEAD' || { echo "ERROR: could not unpack the bundled repo" >&2; exit 1; }
+  arch-chroot "$ROOT" runuser -u "$U" -- env HOME="/home/$U" tar -xf /opt/porphyx/porphyx-repo.tar -C "/home/$U" || { echo "ERROR: could not unpack the bundled repo" >&2; exit 1; }
 fi
 
 echo "== porphyx setup inside the new system (user $U)"

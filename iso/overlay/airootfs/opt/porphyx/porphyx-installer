@@ -18,7 +18,7 @@ BT="Porphyx Linux"
 wt()  { whiptail --backtitle "$BT" "$@" 3>&1 1>&2 2>&3; }
 msg() { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-12}" "${4:-70}"; }
 yn()  { whiptail --backtitle "$BT" --title "$1" --yesno "$2" "${3:-10}" "${4:-70}"; }
-die() { echo "ERROR: $*" >&2; exit 1; }
+die() { echo "ERROR: $*" >&2; echo "ERROR: $*" >> "${LOGF:-/dev/null}"; exit 1; }
 # searchable list: items on stdin (value, tab, description); prints the chosen value
 pick() {
   fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop="${2:-18}" \

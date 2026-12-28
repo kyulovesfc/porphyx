@@ -55,7 +55,16 @@ bash "$HERE/brand.sh" "$W/profile" "$REPO_DIR"
 if [ "${PX_OFFLINE:-0}" = 1 ]; then
   bash "$REPO_DIR/tools/offline-repo.sh"
   cp -r "$HOME/.cache/porphyx-offline/repo" "$A/repo"
-  git -C "$REPO_DIR" bundle create -q "$A/porphyx.bundle" HEAD
+  # a depth 1 clone (like the online install): a git bundle of a shallow repo misses objects
+  T=$(mktemp -d)
+  git clone -q --depth 1 "file://$REPO_DIR" "$T/porphyx"
+  git -C "$T/porphyx" checkout -q -B main
+  git -C "$T/porphyx" for-each-ref --format='%(refname:short)' refs/heads | { grep -vx main || true; } | xargs -r git -C "$T/porphyx" branch -q -D
+  git -C "$T/porphyx" remote set-head origin -d
+  git -C "$T/porphyx" remote remove origin
+  rm -rf "$T/porphyx/.git/logs"
+  tar -C "$T" --owner=0 --group=0 -cf "$A/porphyx-repo.tar" porphyx
+  rm -rf "$T"
   curl -fsSL https://dl.flathub.org/repo/flathub.flatpakrepo -o "$A/flathub.flatpakrepo"
   sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '3' '-b' '1M')|; s|^iso_name=.*|iso_name=\"Porphyx-Zephyrus-alpha-offline\"|" "$W/profile/profiledef.sh"
   grep -q "^airootfs_image_tool_options=('-comp' 'zstd'" "$W/profile/profiledef.sh" || { echo "ERROR: could not set the offline image options" >&2; exit 1; }
