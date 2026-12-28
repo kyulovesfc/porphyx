@@ -13,6 +13,8 @@ MIRRORLIST="${PX_MIRRORLIST:-/etc/pacman.d/porphyx-mirrorlist}"
 SNAP_CONF="${PX_SNAPSHOT_CONF:-$HERE/snapshot.conf}"
 PORPHYX_URL=https://github.com/kyulovesfc/porphyx/releases/download/repo
 die() { echo "ERROR: $*" >&2; exit 1; }
+# KYU-OFFLINE: during an offline install the only repo is the one of the ISO; the installer runs this again at the end
+if [ -z "${PX_PACMAN_CONF:-}" ] && [ -e /etc/porphyx/offline-install ]; then echo "repos: offline install, left for the end"; exit 0; fi
 
 # put FILE MESSAGE: replace $CONF with FILE when they differ (backup first)
 put() {

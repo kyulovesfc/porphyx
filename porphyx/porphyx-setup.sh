@@ -46,7 +46,9 @@ NOCT=0
 if [ -n "$DE_NOCT_FIRST" ]; then NOCT=1; fi
 if [ "$NOCT" = 1 ]; then mapfile -t -O "${#PKGS[@]}" PKGS < <(sed "s/#.*//" "$HERE/noctalia-packages.txt" | tr -s " \t" "\n" | grep -v "^$"); fi
 # multilib (steam/wine)
-if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+OFFLINE=0
+if [ -e /etc/porphyx/offline-install ]; then OFFLINE=1; fi
+if [ "$OFFLINE" = 0 ] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
   sudo sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
   grep -q '^\[multilib\]' /etc/pacman.conf || { echo "ERROR: could not enable multilib" >&2; exit 1; }
 fi
@@ -79,8 +81,10 @@ if [ "$NOCT" = 1 ]; then
   sudo pacman -S --needed --noconfirm luciole lavat oh-my-zsh-git zsh-theme-powerlevel10k || echo "WARNING: luciole/lavat are not in the prebuilt repo, trying AUR" >&2
 fi
 echo "== Flatpak (system: Shelly reads the system installation) =="
-sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || echo "WARNING: could not add flathub" >&2
-sudo flatpak update --appstream --system || echo "WARNING: could not sync the flathub catalog" >&2
+FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
+if [ "$OFFLINE" = 1 ]; then FLATHUB=/var/lib/porphyx/flathub.flatpakrepo; fi
+sudo flatpak remote-add --system --if-not-exists flathub "$FLATHUB" || echo "WARNING: could not add flathub" >&2
+if [ "$OFFLINE" = 0 ]; then sudo flatpak update --appstream --system || echo "WARNING: could not sync the flathub catalog" >&2; fi
 for a in "${SEL_FLAT[@]}"; do
   sudo flatpak install --system -y --noninteractive flathub "$a" || echo "WARNING: $a not installed" >&2
 done
@@ -147,6 +151,7 @@ else
 SHELLYJSON
 fi
 echo "== AUR: rest =="
+if [ "$OFFLINE" = 1 ]; then sudo pacman -S --needed --noconfirm lavat oh-my-zsh-git zsh-theme-powerlevel10k-git tty-clock fetch-git; fi
 for p in oh-my-zsh-git zsh-theme-powerlevel10k-git lavat tty-clock; do
   # an already installed powerlevel10k provides what the -git package would build
   if [ "$p" = zsh-theme-powerlevel10k-git ] && pacman -T zsh-theme-powerlevel10k >/dev/null 2>&1; then continue; fi

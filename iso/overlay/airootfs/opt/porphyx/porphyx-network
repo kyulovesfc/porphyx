@@ -133,6 +133,7 @@ wired_connect() {
 }
 
 pick_keyboard || exit 1
+[ "${1:-}" = --keyboard-only ] && exit 0
 systemctl is-active --quiet NetworkManager 2>/dev/null || systemctl start NetworkManager >/dev/null 2>&1
 command -v nm-online >/dev/null 2>&1 && nm-online -q -t 10
 info "Network" "Checking the connection..."

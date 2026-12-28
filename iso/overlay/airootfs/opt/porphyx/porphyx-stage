@@ -27,6 +27,15 @@ ls -l "$ROOT/etc/sudoers.d"; grep -n include "$ROOT/etc/sudoers"
 # trust anchor from the ISO, never from the cloned repo
 install -Dm644 "$(dirname "$(readlink -f "$0")")/allowed_signers" "$ROOT/etc/porphyx/allowed_signers" || { echo "ERROR: the ISO has no allowed_signers" >&2; exit 1; }
 
+# KYU-OFFLINE: the repo comes from the signed commit bundled in the ISO; the signature is checked below as always
+OFF=0
+if [ -e "$ROOT/etc/porphyx/offline-install" ]; then
+  OFF=1
+  PXD="$(dirname "$(readlink -f "$0")")"
+  install -Dm644 "$PXD/flathub.flatpakrepo" "$ROOT/var/lib/porphyx/flathub.flatpakrepo"
+  arch-chroot "$ROOT" runuser -u "$U" -- env HOME="/home/$U" sh -c 'cd "$HOME" && git init -q -b main porphyx && git -C porphyx fetch -q /opt/porphyx/porphyx.bundle HEAD && git -C porphyx reset -q --hard FETCH_HEAD' || { echo "ERROR: could not unpack the bundled repo" >&2; exit 1; }
+fi
+
 echo "== porphyx setup inside the new system (user $U)"
 setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
   HOME="/home/$U" USER="$U" LOGNAME="$U" SHELL=/bin/bash \
@@ -35,6 +44,9 @@ setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
   bash -c 'export XDG_RUNTIME_DIR="/tmp/xdg-run-$USER"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; cd "$HOME" && { if [ -d porphyx/.git ]; then git -C porphyx pull -q --ff-only || true; else git clone --depth 1 "$REPO_URL" porphyx && if [ -n "${PORPHYX_COMMIT:-}" ]; then (git -C porphyx fetch -q --depth 1 origin "$PORPHYX_COMMIT" && git -C porphyx reset -q --hard FETCH_HEAD) || echo "WARNING: could not pin the repo to $PORPHYX_COMMIT, using main" >&2; fi; fi; } && { git -C porphyx -c gpg.ssh.allowedSignersFile=/etc/porphyx/allowed_signers -c gpg.ssh.program=ssh-keygen -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false verify-commit HEAD >/dev/null 2>&1 || { echo "ERROR: the repo commit has no trusted signature; nothing was run" >&2; rm -rf porphyx; exit 1; }; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
 rc=$?
 rm -rf "$ROOT/home/$U/.cache/porphyx/aur"
+if [ "$OFF" = 1 ] && [ -d "$ROOT/home/$U/porphyx" ]; then
+  arch-chroot "$ROOT" runuser -u "$U" -- env HOME="/home/$U" sh -c 'cd "$HOME/porphyx" && git remote add origin "$1" && git config branch.main.remote origin && git config branch.main.merge refs/heads/main' sh "$REPO_URL" || echo "WARNING: could not set the repo remote" >&2
+fi
 
 echo "== Check (rc=$rc)"
 for u in greetd sddm gdm; do

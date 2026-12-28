@@ -64,7 +64,10 @@ fi
 
 # 2. Repos: [porphyx] before [core] and the frozen Arch snapshot, same script as "porphyx setup"
 REPO_OK=0
-if [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && curl -fsI --max-time 20 https://github.com/kyulovesfc/porphyx/releases/download/repo/porphyx.db >/dev/null 2>&1; then
+if [ -e "$ROOT/etc/porphyx/offline-install" ]; then
+  echo "== Repos: offline install, packages come from the ISO"
+  REPO_OK=1
+elif [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && curl -fsI --max-time 20 https://github.com/kyulovesfc/porphyx/releases/download/repo/porphyx.db >/dev/null 2>&1; then
   echo "== Repos: [porphyx] and Arch snapshot"
   install -Dm755 "$PX/repos.sh" "$ROOT/root/.porphyx-repos/repos.sh"
   install -Dm644 "$PX/snapshot.conf" "$ROOT/root/.porphyx-repos/snapshot.conf"
@@ -77,7 +80,7 @@ else
 fi
 
 # Shelly needs the libalpm of the patched pacman: the [core] build lacks alpm_pkg_get_installed_db. [porphyx] carries it.
-if [ "$REPO_OK" = 1 ]; then
+if [ "$REPO_OK" = 1 ] && [ ! -e "$ROOT/etc/porphyx/offline-install" ]; then
   echo "== pacman from [porphyx] (libalpm for Shelly)"
   ch pacman -S --needed --noconfirm porphyx/pacman || warn "porphyx/pacman was not installed: Shelly will not open"
   rm -f "$ROOT/etc/pacman.conf.pacnew" "$ROOT/etc/makepkg.conf.pacnew"  # KYU-PACNEW: Porphyx keeps the Arch configs

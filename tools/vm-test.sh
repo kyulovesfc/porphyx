@@ -27,12 +27,14 @@ cp "$VARS" "$D/vars.fd"
 printf '%s\n' accent=mono lang=es_MX keymap=latam timezone=America/Mexico_City user=prueba password=porphyx "eac=${PX_EAC:-1}" > "$D/answers"
 DISPLAY_OPT=gtk; [ -z "${PX_HEADLESS:-}" ] || DISPLAY_OPT=none
 
+# PX_NET=0: the VM has no network card (offline ISO)
+NIC="user,model=virtio-net-pci"; [ "${PX_NET:-1}" = 1 ] || NIC=none
 vm() { # <log> <time limit> [extra qemu args]
   local log="$1" limit="$2"; shift 2
   timeout "$limit" qemu-system-x86_64 -name porphyx-vmtest -enable-kvm -machine q35 -cpu host -smp 4 -m 8G \
     -drive "if=pflash,format=raw,readonly=on,file=$CODE" -drive "if=pflash,format=raw,file=$D/vars.fd" \
     -drive "if=none,id=hd,format=qcow2,file=$D/disk.qcow2" -device virtio-blk-pci,drive=hd,bootindex=2 \
-    -nic user,model=virtio-net-pci -device virtio-vga -display "$DISPLAY_OPT" \
+    -nic "$NIC" -device virtio-vga -display "$DISPLAY_OPT" \
     -device virtio-serial-pci -chardev "file,id=px,path=$log" -device virtserialport,chardev=px,name=px.result \
     "$@"
 }

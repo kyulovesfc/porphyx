@@ -34,7 +34,7 @@ sleep 1
     sed 's/#.*//' "$HERE/$f"
   done
   echo "linux-lts nvidia-open nvidia-open-lts sbctl amd-ucode intel-ucode wpa_supplicant plymouth accountsservice"
-  echo "less xdg-utils desktop-file-utils pacman"
+  echo "less xdg-utils desktop-file-utils pacman snapper btrfs-progs dosfstools"
   echo "vulkan-intel lib32-vulkan-intel intel-media-driver vulkan-nouveau lib32-vulkan-nouveau"
   echo "vulkan-swrast lib32-vulkan-swrast vulkan-virtio lib32-vulkan-virtio"
   echo "umbriel xdg-desktop-portal-umbriel luciole lavat oh-my-zsh-git zsh-theme-powerlevel10k-git tty-clock fetch-git"

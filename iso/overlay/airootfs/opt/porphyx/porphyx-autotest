@@ -29,10 +29,12 @@ px_auto_start() {
   PX_EAC=$(px_get eac); PX_HOSTNAME=pxtest; PX_USERNAME=$(px_get user); ROOT_MODE=same; SUDO=1
   UHASH=$(px_get password | openssl passwd -6 -stdin); ROOTHASH="$UHASH"
   for _ in $(seq 1 120); do systemctl is-active --quiet pacman-init.service && break; sleep 1; done
+  if [ "$OFFLINE" = 0 ]; then
   local up=0
   for _ in $(seq 1 60); do curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1 && { up=1; break; }; sleep 2; done
   [ "$up" = 1 ] || die "autotest: no network"
   pacman -Sy >/dev/null 2>&1 || true
+  fi
   do_install
   exit 1
 }
@@ -41,6 +43,7 @@ px_auto_start() {
 px_auto_unit() {
   grep -qF '== Check (rc=0)' "$LOGF" || die "autotest: the desktop stage failed"
   [ -z "${PX_KERN_FAIL:-}" ] || die "autotest: the kernels failed"
+  [ -z "${PX_REPOS_FAIL:-}" ] || die "autotest: the online repos were not set up"
   if [ "$PX_EAC" = 1 ]; then
     [ -f /mnt/boot/loader/entries/cachyos-eac.conf ] || die "autotest: the EAC entry is missing"
   elif [ -f /mnt/boot/loader/entries/cachyos-eac.conf ]; then
@@ -69,7 +72,7 @@ fail() { echo "FALLA: $*"; bad=1; }
     bash "/home/$1/porphyx/porphyx/porphyx-doctor.sh" || bad=1
   fi
   if [ "$bad" = 0 ] && [ "$stage" = 1 ]; then
-    pacman -S --noconfirm linux || fail "no se pudo reinstalar linux"
+    pacman -S --noconfirm linux || pacman -U --noconfirm /var/cache/pacman/pkg/linux-[0-9]*.pkg.tar.zst || fail "no se pudo reinstalar linux"
     [ -f "$E/linux+3.conf" ] || fail "el hook de pacman no armo el contador"
   elif [ "$bad" = 0 ] && [ "$stage" = 2 ]; then
     bash /usr/local/bin/porphyx-boot-count
