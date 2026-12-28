@@ -28,13 +28,13 @@ pick() {
 
 SYS_LANG=""; KEYMAP=us; TZONE=""
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
-BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0; PX_ACCENT=mono
+BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0; PX_ACCENT=mono; PX_EAC=0
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
 CFG=/tmp/porphyx-archinstall.json
 LOGF=/tmp/porphyx-installer.log
 STATE=/tmp/porphyx-installer.state
 DESK_DONE=0; APPS_DONE=0
-save_state() { ( umask 077; declare -p PX_ACCENT SYS_LANG KEYMAP TZONE DISK DISK_SIZE LAYOUT SWAP BOOT PLY PLY_ARCH PX_HOSTNAME PX_USERNAME ROOT_MODE SUDO SHELL_CHOICE KERN_ARCH SEL DE_LIST DESK_DONE APPS_DONE > "$STATE" 2>/dev/null ); }
+save_state() { ( umask 077; declare -p PX_ACCENT PX_EAC SYS_LANG KEYMAP TZONE DISK DISK_SIZE LAYOUT SWAP BOOT PLY PLY_ARCH PX_HOSTNAME PX_USERNAME ROOT_MODE SUDO SHELL_CHOICE KERN_ARCH SEL DE_LIST DESK_DONE APPS_DONE > "$STATE" 2>/dev/null ); }
 if [ -r "$STATE" ]; then . "$STATE" 2>/dev/null || true; fi
 LAYOUT=btrfs; SWAP=zram
 
@@ -185,6 +185,15 @@ PYBL
   return 0
 }
 
+step_eac() {
+  local out dflt=no
+  [ "$PX_EAC" = 1 ] && dflt=yes
+  out=$(wt --title "Anti-cheat kernel" --default-item "$dflt" --menu "Also install the CachyOS kernel for games with Easy Anti-Cheat? Using it for those games needs Secure Boot." 13 74 2 \
+    no "No (recommended)" yes "Yes, add the EAC kernel") || return 1
+  if [ "$out" = yes ]; then PX_EAC=1; else PX_EAC=0; fi
+  return 0
+}
+
 step_user() {
   local out
   while :; do
@@ -219,7 +228,8 @@ step_user() {
 }
 
 step_summary() {
-  local boot="$BOOT" ply="${PLY:-none}" desk apps="${#SEL[@]}" root_txt sudo_txt
+  local boot="$BOOT" ply="${PLY:-none}" desk apps="${#SEL[@]}" root_txt sudo_txt kern="Porphyx and LTS"
+  [ "$PX_EAC" = 1 ] && kern="Porphyx, Porphyx (EAC) and LTS"
   if [ "${#DE_LIST[@]}" -gt 0 ]; then desk="main ${DE_LIST[0]}; extra ${DE_LIST[*]:1}"; else desk="none"; fi
   case "$ROOT_MODE" in off) root_txt="disabled" ;; same) root_txt="same password" ;; *) root_txt="own password" ;; esac
   if [ "$SUDO" = 1 ]; then sudo_txt="sudo"; else sudo_txt="no sudo"; fi
@@ -230,7 +240,7 @@ Time zone:  $TZONE        Color: $PX_ACCENT
 Disk:       $DISK ($DISK_SIZE) will be ERASED
 Layout:     $LAYOUT, swap: $SWAP
 Boot:       $boot, splash: $ply
-Kernels:    Porphyx, Porphyx (EAC) and LTS
+Kernels:    $kern
 
 Host:       $PX_HOSTNAME
 User:       $PX_USERNAME ($sudo_txt), shell: $SHELL_CHOICE
@@ -383,9 +393,9 @@ do_install() {
   if [ -f /mnt/etc/makepkg.conf ]; then
     sed -i '/^OPTIONS=/ s/ debug / !debug /' /mnt/etc/makepkg.conf
   fi
-  echo "== Kernels (Arch, Porphyx EAC and linux-lts) =="
-  bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
-  if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the EAC/LTS kernels were not fully set up (see $LOGF)" >&2; PX_KERN_FAIL=1; fi
+  echo "== Kernels =="
+  PX_EAC="$PX_EAC" bash "$PX/porphyx-kernels" /mnt 2>&1 | tee -a "$LOGF"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "WARNING: the kernels were not fully set up (see $LOGF)" >&2; PX_KERN_FAIL=1; fi
   echo "TIME $(date +%T) kernels-done" >> "$LOGF"
   # KYU-FINAL-EARLY: boot splash runs before the desktop stage, so a failed stage cannot skip it
   if [ "$PLY" = porphyx ] && [ -d /mnt/usr/share/plymouth/themes ] && [ -d /usr/share/plymouth/themes/porphyx ]; then
@@ -440,7 +450,7 @@ do_install() {
 . "$PX/porphyx-autotest"
 px_auto_start
 
-STEPS=(step_color step_welcome step_language step_timezone step_disk step_boot step_user step_summary)
+STEPS=(step_color step_welcome step_language step_timezone step_disk step_boot step_eac step_user step_summary)
 i=0
 while [ "$i" -lt "${#STEPS[@]}" ]; do
   if "${STEPS[$i]}"; then

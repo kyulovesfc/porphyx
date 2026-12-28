@@ -26,7 +26,7 @@ px_auto_start() {
   PX_ACCENT=$(px_get accent); SYS_LANG=$(px_get lang); KEYMAP=$(px_get keymap); TZONE=$(px_get timezone)
   DISK=/dev/vda; DISK_SIZE=$(lsblk -dno SIZE "$DISK" | xargs)
   BOOT=Systemd-boot; PLY=porphyx; PLY_ARCH=bgrt
-  PX_HOSTNAME=pxtest; PX_USERNAME=$(px_get user); ROOT_MODE=same; SUDO=1
+  PX_EAC=$(px_get eac); PX_HOSTNAME=pxtest; PX_USERNAME=$(px_get user); ROOT_MODE=same; SUDO=1
   UHASH=$(px_get password | openssl passwd -6 -stdin); ROOTHASH="$UHASH"
   for _ in $(seq 1 120); do systemctl is-active --quiet pacman-init.service && break; sleep 1; done
   local up=0
@@ -40,7 +40,12 @@ px_auto_start() {
 # called while /mnt is still mounted: adds the one-shot check of the first boot
 px_auto_unit() {
   grep -qF '== Check (rc=0)' "$LOGF" || die "autotest: the desktop stage failed"
-  [ -z "${PX_KERN_FAIL:-}" ] || die "autotest: the EAC/LTS kernels failed"
+  [ -z "${PX_KERN_FAIL:-}" ] || die "autotest: the kernels failed"
+  if [ "$PX_EAC" = 1 ]; then
+    [ -f /mnt/boot/loader/entries/cachyos-eac.conf ] || die "autotest: the EAC entry is missing"
+  elif [ -f /mnt/boot/loader/entries/cachyos-eac.conf ]; then
+    die "autotest: there is an EAC entry but it was not selected"
+  fi
   cat > /mnt/usr/local/lib/porphyx-vmtest.sh <<'PXB'
 state=$(timeout 600 systemctl is-system-running --wait)
 sleep 30

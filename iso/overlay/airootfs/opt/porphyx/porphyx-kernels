@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# porphyx-kernels - repos and kernels of the freshly installed system: Arch linux (default), CachyOS EAC kernel and linux-lts (safe entry).
+# porphyx-kernels - repos and kernels of the freshly installed system: Arch linux (default), linux-lts (safe entry) and, with PX_EAC=1, the CachyOS EAC kernel.
 # Usage: porphyx-kernels [root]   (default /mnt). Only acts on systemd-boot; it never stops the install, it reports and returns 1.
 set -uo pipefail
 ROOT="${1:-/mnt}"
@@ -90,7 +90,8 @@ echo "== linux-lts"
 if ch pacman -Syu --needed --noconfirm "${LTS_PKGS[@]}"; then :; else RC=1; warn "linux-lts was not installed"; fi
 
 EAC_PKG_OK=0; EAC_MOD_OK=1
-if [ "$REPO_OK" = 1 ]; then
+[ "$REPO_OK" = 1 ] || RC=1
+if [ "${PX_EAC:-0}" = 1 ] && [ "$REPO_OK" = 1 ]; then
   echo "== CachyOS EAC kernel"
   if ch pacman -S --needed --noconfirm linux-cachyos-eac cachyos-eac-signing-key porphyx-eac-loader-efi efibootmgr; then
     EAC_PKG_OK=1
@@ -105,8 +106,10 @@ if [ "$REPO_OK" = 1 ]; then
   else
     RC=1; warn "the CachyOS EAC kernel was not installed"
   fi
-else
+elif [ "${PX_EAC:-0}" = 1 ]; then
   RC=1
+else
+  echo "== CachyOS EAC kernel: not selected"
 fi
 
 # Arch Linux kernel: always installed, no questions

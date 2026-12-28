@@ -168,7 +168,7 @@ The installer pins the commit the ISO was built from (it falls back to `main` wi
 | Entry | Kernel | Use |
 |---|---|---|
 | `Porphyx` | Arch `linux` | Default |
-| `Porphyx (EAC)` | CachyOS `linux-cachyos-eac`, signed by CachyOS | Games with Easy Anti-Cheat |
+| `Porphyx (EAC)` | CachyOS `linux-cachyos-eac`, signed by CachyOS | Games with Easy Anti-Cheat. Optional, the installer asks (default: no) |
 | LTS | `linux-lts` | Fallback |
 
 **Secure Boot.** Needed for EAC. Clear the keys in the BIOS (Setup Mode), then run `sudo porphyx-secureboot` once. It enrolls the Porphyx keys, the Microsoft keys and, when present, the CachyOS EAC CA. `sbctl verify` lists the EAC kernel as unsigned: that is expected.

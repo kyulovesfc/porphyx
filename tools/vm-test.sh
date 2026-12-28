@@ -1,5 +1,5 @@
 # tools/vm-test.sh - builds the ISO, installs it unattended in its own VM and checks the first boot.
-# Use: bash tools/vm-test.sh          (PX_ISO=file skips the build, PX_HEADLESS=1 hides the window)
+# Use: bash tools/vm-test.sh          (PX_EAC=0 leaves out the EAC kernel, PX_ISO=file skips the build, PX_HEADLESS=1 hides the window)
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 die() { echo "ERROR: $*" >&2; exit 2; }
@@ -24,7 +24,7 @@ mkdir -p "$D"
 rm -f "$D/disk.qcow2" "$D/vars.fd" "$D/install.log" "$D/boot.log"
 qemu-img create -q -f qcow2 "$D/disk.qcow2" 50G
 cp "$VARS" "$D/vars.fd"
-printf '%s\n' accent=mono lang=es_MX keymap=latam timezone=America/Mexico_City user=prueba password=porphyx > "$D/answers"
+printf '%s\n' accent=mono lang=es_MX keymap=latam timezone=America/Mexico_City user=prueba password=porphyx "eac=${PX_EAC:-1}" > "$D/answers"
 DISPLAY_OPT=gtk; [ -z "${PX_HEADLESS:-}" ] || DISPLAY_OPT=none
 
 vm() { # <log> <time limit> [extra qemu args]
