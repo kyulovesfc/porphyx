@@ -38,6 +38,7 @@ sed -i 's|^file_permissions=(|&\n  ["/opt/porphyx/porphyx-installer"]="0:0:755"\
 # KYU-ISO-NM: NetworkManager + nmtui en el live (en vez de iwd/networkd)
 P="$W/profile"
 grep -qx networkmanager "$P/packages.x86_64" || echo networkmanager >> "$P/packages.x86_64"
+grep -qx fzf "$P/packages.x86_64" || echo fzf >> "$P/packages.x86_64"
 S="$P/airootfs/etc/systemd/system"
 rm -f "$S/multi-user.target.wants/iwd.service" \
       "$S/multi-user.target.wants/systemd-networkd.service" \

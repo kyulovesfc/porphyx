@@ -19,8 +19,14 @@ wt()  { whiptail --backtitle "$BT" "$@" 3>&1 1>&2 2>&3; }
 msg() { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-12}" "${4:-70}"; }
 yn()  { whiptail --backtitle "$BT" --title "$1" --yesno "$2" "${3:-10}" "${4:-70}"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
+# searchable list: items on stdin (value, tab, description); prints the chosen value
+pick() {
+  fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop=18 \
+    --color=16,hl:magenta,hl+:magenta,pointer:magenta,prompt:magenta \
+    --prompt="$1: " --header="Type to search. Enter: choose. Esc: back." | cut -f1
+}
 
-SYS_LANG=en_US; KEYMAP=us; TZONE=America/Mexico_City
+SYS_LANG=""; KEYMAP=us; TZONE=""
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
 BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0; PX_ACCENT=mono
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
@@ -105,32 +111,28 @@ step_welcome() {
   return 0
 }
 
+list_locales() {
+  local code name dir=/usr/share/i18n/locales
+  sed -n 's/^\([a-z]\{2,3\}_[A-Z]\{2\}\)\.UTF-8 .*/\1/p' /usr/share/i18n/SUPPORTED | sort -u |
+    while read -r code; do
+      name=$(awk -F'"' '/^language /{l=$2} /^territory /{t=$2} END{if (l) print l " - " t}' "$dir/$code" 2>/dev/null)
+      printf '%s\t%s\n' "$code" "$name"
+    done
+}
+
 step_language() {
   local out
-  out=$(wt --title "Language" --default-item "$SYS_LANG" --menu "System language (locale)" 16 66 4 \
-    en_US "English (United States)" es_MX "Español (México)" es_ES "Español (España)" other "Type another locale...") || return 1
-  if [ "$out" = other ]; then
-    out=$(wt --title "Language" --inputbox "Locale, for example fr_FR" 9 60 "$SYS_LANG") || return 1
-  fi
-  if [ -r /usr/share/i18n/SUPPORTED ] && ! grep -q "^${out}\.UTF-8 " /usr/share/i18n/SUPPORTED; then
-    msg "Language" "The locale ${out}.UTF-8 is not available." 8 56; return 1
-  fi
+  clear
+  out=$(list_locales | awk -F'\t' -v c="$SYS_LANG" '$1==c{print; next} {r[++n]=$0} END{for(i=1;i<=n;i++) print r[i]}' | pick "System language") || return 1
+  [ -n "$out" ] || return 1
   SYS_LANG="$out"; return 0
 }
 
 step_timezone() {
-  local out reg city k; local -a regs=() cities=() items=()
-  out=$(wt --title "Time zone" --menu "Time zone" 13 66 2 "$TZONE" "Keep $TZONE" other "Choose region and city...") || return 1
-  if [ "$out" = other ]; then
-    mapfile -t regs < <(timedatectl list-timezones 2>/dev/null | cut -d/ -f1 | sort -u)
-    for k in "${regs[@]}"; do items+=("$k" ""); done
-    reg=$(wt --title "Time zone" --menu "Region" 22 50 14 "${items[@]}") || return 1
-    items=()
-    mapfile -t cities < <(timedatectl list-timezones 2>/dev/null | grep "^$reg/" | sed 's|^[^/]*/||')
-    for k in "${cities[@]}"; do items+=("$k" ""); done
-    city=$(wt --title "Time zone" --menu "City in $reg" 22 56 14 "${items[@]}") || return 1
-    out="$reg/$city"
-  fi
+  local out
+  clear
+  out=$({ [ -z "$TZONE" ] || echo "$TZONE"; timedatectl list-timezones 2>/dev/null; } | awk 'seen[$0]++ == 0' | pick "Time zone (city or region)") || return 1
+  [ -n "$out" ] || return 1
   TZONE="$out"; return 0
 }
 

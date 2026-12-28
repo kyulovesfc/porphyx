@@ -15,6 +15,12 @@ fi
 wt()   { whiptail --backtitle "$BT" "$@" 3>&1 1>&2 2>&3; }
 msg()  { whiptail --backtitle "$BT" --title "$1" --msgbox "$2" "${3:-10}" "${4:-64}"; }
 info() { whiptail --backtitle "$BT" --title "$1" --infobox "$2" "${3:-7}" "${4:-56}"; }
+# searchable list: items on stdin (value, tab, description); prints the chosen value
+pick() {
+  fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop=18 \
+    --color=16,hl:magenta,hl+:magenta,pointer:magenta,prompt:magenta \
+    --prompt="$1: " --header="Type to search. Enter: choose. Esc: back." | cut -f1
+}
 
 # HTTPS en vez de ICMP: el instalador descarga por HTTPS y muchas redes (y QEMU) no dejan pasar el ping.
 online() {
@@ -47,27 +53,19 @@ verify() {
 }
 
 pick_keyboard() {
-  local cur out k def samp typed; local -a km=() items=()
+  local cur out samp
   cur=$(cat /run/porphyx/keymap 2>/dev/null)
-  [ -n "$cur" ] || cur=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf 2>/dev/null | head -1)
-  [ -n "$cur" ] || cur=us
   samp="! @ # \$ % & / ( ) = ? ' ; : _ - + * [ ] { }"
   while :; do
-    def="$cur"
-    case "$def" in la-latin1|us|es|br-abnt2|uk) ;; *) def=other ;; esac
-    out=$(wt --title "Keyboard" --default-item "$def" --cancel-button "Quit" --menu "Keyboard layout (used for the Wi-Fi password and the installer)" 19 66 6 \
-      us "US English" la-latin1 "Latin American" es "Spanish (Spain)" br-abnt2 "Portuguese (Brazil)" uk "English (United Kingdom)" other "More layouts...") || return 1
-    if [ "$out" = other ]; then
-      items=()
-      mapfile -t km < <(localectl list-keymaps 2>/dev/null)
-      for k in "${km[@]}"; do items+=("$k" ""); done
-      out=$(wt --title "Keyboard" --default-item "$cur" --menu "All keyboard layouts" 22 60 14 "${items[@]}") || continue
-    fi
+    clear
+    out=$({ [ -z "$cur" ] || echo "$cur"; localectl list-keymaps 2>/dev/null; } | awk 'seen[$0]++ == 0' |
+      pick "Keyboard (us, latam: la-latin1, es, uk...)") || return 1
+    [ -n "$out" ] || return 1
     if ! loadkeys "$out" 2>/dev/null; then
       msg "Keyboard" "The layout could not be applied on this console. If you are on a real console, symbols in the Wi-Fi password may be typed wrong." 10 66
     fi
     cur="$out"
-    typed=$(wt --title "Keyboard test" --ok-button "Continue" --cancel-button "Change layout" --inputbox "Type these symbols and check they appear exactly as shown:\n\n  $samp\n\nContinue if they match, or change the layout." 13 66) || continue
+    wt --title "Keyboard test" --ok-button "Continue" --cancel-button "Change layout" --inputbox "Type these symbols and check they appear exactly as shown:\n\n  $samp\n\nContinue if they match, or change the layout." 13 66 >/dev/null || continue
     mkdir -p /run/porphyx && printf '%s\n' "$out" > /run/porphyx/keymap
     return 0
   done

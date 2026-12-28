@@ -21,11 +21,11 @@ for p in read_list("target-packages.txt"):
 
 cfg = {
     "version": "4.5",
-    "archinstall-language": "Spanish",
+    "archinstall-language": "English",
     "hostname": "porphyx",
     "kernels": ["linux-lts"],
     "ntp": True,
-    "timezone": "America/Mexico_City",
+    "timezone": "UTC",
     "swap": {"enabled": True, "algorithm": "zstd"},
     "bootloader_config": {"bootloader": "Systemd-boot", "uki": False, "removable": False},
     "locale_config": {"kb_layout": "us", "sys_enc": "UTF-8", "sys_lang": "en_US"},
