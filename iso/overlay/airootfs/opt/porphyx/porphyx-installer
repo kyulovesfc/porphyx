@@ -22,7 +22,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 # searchable list: items on stdin (value, tab, description); prints the chosen value
 pick() {
   fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop=18 \
-    --color=16,hl:magenta,hl+:magenta,pointer:magenta,prompt:magenta \
+    --highlight-line --color=16,fg+:black,bg+:magenta,hl:magenta,hl+:black:underline,pointer:black:magenta,gutter:-1,prompt:magenta,info:magenta,separator:magenta,spinner:magenta,header:white \
     --prompt="$1: " --header="Type to search. Enter: choose. Esc: back." | cut -f1
 }
 
