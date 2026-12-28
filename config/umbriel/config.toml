@@ -29,7 +29,7 @@ follows_mouse = "always"
 hover_raises = true
 
 [input.cursor]
-theme = "Skyrim-by-ru5tyshark-cursors"
+theme = "phinger-cursors-light"
 size = 40
 
 [appearance]

@@ -20,7 +20,7 @@ backup_and_copy() {
 
 echo "== Cursor theme =="
 # El tema y el tamaño los define config/umbriel/config.toml ([input.cursor]).
-# El cursor Skyrim se copia mas abajo (assets/cursors).
+# El cursor phinger se copia mas abajo (assets/cursors).
 
 echo "== Noctalia config =="
 # La config es noctalia-full-config.toml mas el overlay zz-porphyx.toml (se despliegan abajo).
@@ -32,7 +32,7 @@ fi
 
 # KYU-PALETTE-INSTALL
 # Paleta Porphyx y config completa de Noctalia (rutas /home/kyu resueltas a $HOME).
-# Cursor Skyrim (assets/cursors) -> ~/.local/share/icons; no pisa una instalacion existente
+# Cursor phinger (assets/cursors) -> ~/.local/share/icons; no pisa una instalacion existente
 mkdir -p "$HOME/.local/share/icons"
 for d in "$REPO_DIR"/assets/cursors/*/; do
   [ -d "$d" ] || continue
