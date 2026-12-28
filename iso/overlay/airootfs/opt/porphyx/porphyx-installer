@@ -131,7 +131,7 @@ step_language() {
 step_timezone() {
   local out
   clear
-  out=$({ [ -z "$TZONE" ] || echo "$TZONE"; timedatectl list-timezones 2>/dev/null; } | awk 'seen[$0]++ == 0' | pick "Time zone (city or region)") || return 1
+  out=$({ [ -z "$TZONE" ] || echo "$TZONE"; timedatectl list-timezones 2>/dev/null | grep -E "^(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/|^UTC$"; } | awk 'seen[$0]++ == 0' | pick "Time zone (city or region)") || return 1
   [ -n "$out" ] || return 1
   TZONE="$out"; return 0
 }
