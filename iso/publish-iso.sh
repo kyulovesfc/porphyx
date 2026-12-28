@@ -9,6 +9,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 echo "preparando $ISO"
 cp "$ISO" "$T/$N"; ( cd "$T" && sha256sum "$N" > "$N.sha256" )
 gh release view iso -R "$REPO" >/dev/null 2>&1 || gh release create iso -R "$REPO" --target main --latest=false \
-  --title "porphyx ISO (latest)" --notes "ISO de instalacion. Descarga y verifica con get-iso.sh"
+  --title "Porphyx-Zephyrus-alpha" --notes "ISO de instalacion. Descarga y verifica con get-iso.sh"
 gh release upload iso -R "$REPO" --clobber "$T/$N" "$T/$N.sha256"
+gh release edit iso -R "$REPO" --title "Porphyx-Zephyrus-alpha"
 echo "publicada: https://github.com/$REPO/releases/download/iso/$N"
