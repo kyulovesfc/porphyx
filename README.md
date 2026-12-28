@@ -151,8 +151,9 @@ Installs the second-stage packages and dotfiles (runs `install.sh`), the `porphy
 
 | Protected | Not yet protected |
 |---|---|
-| Repo changes pulled by `update` and `sync` | The clone made by the installer and by `porphyx setup` |
-| `[porphyx]` packages (GPG, `SigLevel = Required`) | The `get-iso.sh` script fetched over HTTPS |
+| Repo changes pulled by `update` and `sync` | The first clone by `porphyx setup` on a system not installed from the ISO |
+| The clone made by the installer, and `porphyx setup` afterwards | The `get-iso.sh` script fetched over HTTPS |
+| `[porphyx]` packages (GPG, `SigLevel = Required`) | |
 
 The trusted file lives outside the repo so a pulled change cannot replace it. **Forks:** put your own public key in `porphyx/allowed_signers` and in `/etc/porphyx/allowed_signers`, and sign your own packages.
 

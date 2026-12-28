@@ -24,12 +24,15 @@ chmod 440 "$SF"
 arch-chroot "$ROOT" visudo -c 2>&1 | tail -3
 ls -l "$ROOT/etc/sudoers.d"; grep -n include "$ROOT/etc/sudoers"
 
+# trust anchor from the ISO, never from the cloned repo
+install -Dm644 "$(dirname "$(readlink -f "$0")")/allowed_signers" "$ROOT/etc/porphyx/allowed_signers" || { echo "ERROR: the ISO has no allowed_signers" >&2; exit 1; }
+
 echo "== porphyx setup inside the new system (user $U)"
 setsid -w arch-chroot "$ROOT" runuser -u "$U" -- env \
   HOME="/home/$U" USER="$U" LOGNAME="$U" SHELL=/bin/bash \
   PATH=/usr/local/bin:/usr/bin:/usr/bin/vendor_perl \
   PORPHYX_ASSUME_YES=1 PORPHYX_NET_OK=1 REPO_URL="$REPO_URL" PORPHYX_COMMIT="$COMMIT" \
-  bash -c 'export XDG_RUNTIME_DIR="/tmp/xdg-run-$USER"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; cd "$HOME" && { if [ -d porphyx/.git ]; then git -C porphyx pull -q --ff-only || true; else git clone --depth 1 "$REPO_URL" porphyx && if [ -n "${PORPHYX_COMMIT:-}" ]; then (git -C porphyx fetch -q --depth 1 origin "$PORPHYX_COMMIT" && git -C porphyx reset -q --hard FETCH_HEAD) || echo "WARNING: could not pin the repo to $PORPHYX_COMMIT, using main" >&2; fi; fi; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
+  bash -c 'export XDG_RUNTIME_DIR="/tmp/xdg-run-$USER"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"; cd "$HOME" && { if [ -d porphyx/.git ]; then git -C porphyx pull -q --ff-only || true; else git clone --depth 1 "$REPO_URL" porphyx && if [ -n "${PORPHYX_COMMIT:-}" ]; then (git -C porphyx fetch -q --depth 1 origin "$PORPHYX_COMMIT" && git -C porphyx reset -q --hard FETCH_HEAD) || echo "WARNING: could not pin the repo to $PORPHYX_COMMIT, using main" >&2; fi; fi; } && { git -C porphyx -c gpg.ssh.allowedSignersFile=/etc/porphyx/allowed_signers -c gpg.ssh.program=ssh-keygen -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false verify-commit HEAD >/dev/null 2>&1 || { echo "ERROR: the repo commit has no trusted signature; nothing was run" >&2; rm -rf porphyx; exit 1; }; } && exec bash porphyx/porphyx/porphyx-setup.sh' </dev/null
 rc=$?
 rm -rf "$ROOT/home/$U/.cache/porphyx/aur"
 
