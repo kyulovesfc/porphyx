@@ -29,8 +29,8 @@ follows_mouse = "always"
 hover_raises = true
 
 [input.cursor]
-theme = "phinger-cursors-light"
-size = 40
+theme = "phinger-cursors-dark"
+size = 48
 
 [appearance]
 prefer_no_csd = true
