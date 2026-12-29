@@ -30,6 +30,8 @@ git -C "$REPO_DIR" rev-parse HEAD > "$A/porphyx-commit"
 # KYU-ISO-CFG
 python3 "$HERE/gen-config.py" "$HERE" "$A/archinstall.json"
 cp -a "$HERE/overlay/." "$W/profile/"
+# PX_AUTOTEST=1 (tools/vm-test.sh): keeps the unattended test and builds into out/test, which publish-iso never reads
+if [ "${PX_AUTOTEST:-0}" = 1 ]; then OUT="$OUT/test"; mkdir -p "$OUT"; else rm "$A/porphyx-autotest"; fi
 sed -i 's|^  \["/usr/local/bin/choose-mirror"\]="0:0:755"|&\n  ["/usr/local/bin/porphyx-install"]="0:0:755"|' "$W/profile/profiledef.sh"
 # KYU-ISO-EXEC: installer y stage ejecutables en el live
 sed -i 's|^file_permissions=(|&\n  ["/opt/porphyx/porphyx-installer"]="0:0:755"\n  ["/opt/porphyx/porphyx-stage"]="0:0:755"|' "$W/profile/profiledef.sh"

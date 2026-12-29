@@ -481,8 +481,7 @@ do_install() {
 }
 
 # KYU-VMTEST: unattended mode, QEMU only (tools/vm-test.sh)
-. "$PX/porphyx-autotest"
-px_auto_start
+if [ -r "$PX/porphyx-autotest" ]; then . "$PX/porphyx-autotest"; px_auto_start; fi
 
 STEPS=(step_color step_welcome step_language step_timezone step_disk step_boot step_eac step_user step_summary)
 i=0

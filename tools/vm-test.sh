@@ -14,8 +14,8 @@ if [ -z "$ISO" ]; then
   [ -z "$(git status --porcelain)" ] || die "hay cambios sin commit"
   git fetch -q origin dev
   [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/dev)" ] || die "HEAD no coincide con origin/dev (falta push o pull)"
-  bash iso/build-iso.sh
-  ISO=$(command ls -t iso/out/Porphyx-*.iso | head -n 1)
+  PX_AUTOTEST=1 bash iso/build-iso.sh
+  ISO=$(command ls -t iso/out/test/Porphyx-*.iso | head -n 1)
 fi
 [ -r "$ISO" ] || die "no existe la ISO: $ISO"
 
