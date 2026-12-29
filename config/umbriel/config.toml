@@ -6,7 +6,7 @@ files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml"]
 
 [general]
 autostart = ["noctalia"]
-show_cheatsheet = false
+show_cheatsheet = true
 focus_on_activate = true
 
 [environment]

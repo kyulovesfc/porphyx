@@ -217,7 +217,7 @@ The signed `[porphyx]` repo (GitHub release `repo`) comes before `core`. It carr
 
 ## Keybindings
 
-`Mod` is Super. Full list in `config/umbriel/config.toml`, editable with `umbriel-keybinds`. `Mod+Shift+Escape` opens the cheatsheet.
+`Mod` is Super. Full list in `config/umbriel/config.toml`, editable with `umbriel-keybinds`. The cheatsheet opens at login (any key or click closes it; set `show_cheatsheet = false` to turn that off) and `Mod+Shift+Escape` brings it back.
 
 | Shortcut | Action |
 |---|---|
