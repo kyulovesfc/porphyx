@@ -1,5 +1,5 @@
 # tools/vm-test.sh - builds the ISO, installs it unattended in its own VM and checks the first boot.
-# Use: bash tools/vm-test.sh          (PX_EAC=0 leaves out the EAC kernel, PX_ISO=file skips the build, PX_HEADLESS=1 hides the window)
+# Use: bash tools/vm-test.sh          (PX_EAC=0 leaves out the EAC kernel, PX_ISO=file skips the build, PX_HEADLESS=1 hides the window, PX_SHOW=1 boots the installed disk afterwards)
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 die() { echo "ERROR: $*" >&2; exit 2; }
@@ -50,3 +50,4 @@ vm "$D/boot.log" 1500 || fail "$D/boot.log" "el primer arranque no terminó"
 grep -q '^PX RESULT=ok' "$D/boot.log" || fail "$D/boot.log" "primer arranque"
 grep -E '^(==|AVISO|doctor:)' "$D/boot.log" || true
 echo "PASÓ en $((SECONDS / 60)) min. Logs: $D"
+[ -z "${PX_SHOW:-}" ] || { echo "== revisa la VM (prueba / porphyx) y apagala"; vm "$D/show.log" 86400 || true; }

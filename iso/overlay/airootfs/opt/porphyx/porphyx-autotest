@@ -85,7 +85,7 @@ fail() { echo "FALLA: $*"; bad=1; }
   if [ "$bad" = 1 ]; then journalctl -b -p err --no-pager | tail -n 60; echo "PX RESULT=fail"
   elif [ "$stage" = 3 ]; then echo "PX RESULT=ok"; fi
 } > /dev/virtio-ports/px.result 2>&1
-if [ "$bad" = 1 ] || [ "$stage" = 3 ]; then systemctl poweroff; exit 0; fi
+if [ "$bad" = 1 ] || [ "$stage" = 3 ]; then systemctl disable porphyx-vmtest.service; systemctl poweroff; exit 0; fi
 echo $((stage + 1)) > "$F"
 sync
 systemctl reboot
