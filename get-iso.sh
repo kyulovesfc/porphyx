@@ -2,7 +2,7 @@
 # Descarga la ISO de Porphyx desde SourceForge y verifica la firma y el sha256.
 # Uso:  curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh | bash
 #       (carpeta distinta: ... | bash -s -- /ruta)   (grabar a USB: ... | USB=/dev/sdX bash)
-#       (ISO sin internet, cuando exista: ... | KIND=offline bash)
+#       (ISO sin internet: ... | KIND=offline bash)
 set -eu
 PROJECT="porphyx"
 KIND="${KIND:-online}"
@@ -16,7 +16,13 @@ case "$LATEST" in *..*) die "indice no valido" ;; [0-9]*/Porphyx-*.iso) ;; *) di
 NAME=${LATEST##*/}
 mkdir -p "$DEST"; cd "$DEST"
 echo "descargando $NAME en $DEST"
-curl -fL -C - --retry 3 -o "$NAME" "$BASE/$KIND/$LATEST"
+n=0
+until curl -fL -C - -o "$NAME" "$BASE/$KIND/$LATEST"; do
+  n=$((n+1))
+  [ "$n" -lt 30 ] || die "la descarga no se completo; vuelve a ejecutar para reanudarla"
+  echo "conexion cortada, reanudando ($n/30)"
+  sleep 15
+done
 curl -fsSL -o "$NAME.sha256" "$BASE/$KIND/$LATEST.sha256"
 curl -fsSL -o "$NAME.sha256.sig" "$BASE/$KIND/$LATEST.sha256.sig"
 S=$(mktemp); trap 'rm -f "$S"' EXIT

@@ -65,6 +65,12 @@ To write it to a USB stick (it asks you to type `BORRAR` before erasing anything
 curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh | USB=/dev/sdX bash
 ```
 
+The offline ISO (installs without a network, about 4 GB):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh | KIND=offline bash
+```
+
 ## Installation
 
 Boot the ISO and run `porphyx-install`.
