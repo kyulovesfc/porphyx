@@ -22,7 +22,7 @@ sleep 1
 
 {
   printf '[options]\nArchitecture = x86_64\nSigLevel = Required DatabaseOptional\nParallelDownloads = 5\n'
-  printf '\n[porphyx]\nServer = https://github.com/kyulovesfc/porphyx/releases/download/repo\n'
+  printf '\n[porphyx]\nServer = https://porphyx.gitlab.io/porphyx/x86_64\n'
   for r in core extra multilib; do
     printf '\n[%s]\nServer = http://127.0.0.1:8992/repos/%s/$repo/os/$arch\nServer = https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$r" "$SNAP" "$SNAP"
   done

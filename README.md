@@ -251,7 +251,7 @@ iso/build-iso.sh        # writes to iso/out/
 
 ### Publishing packages
 
-`tools/repo-publish.sh` publishes to the `[porphyx]` release and `tools/repo-fetch.sh [--publish]` fetches packages for it. Both need the repo signing key.
+`tools/repo-publish.sh` publishes `[porphyx]` to GitLab Pages (primary) and to the GitHub release `repo` (second server) and `tools/repo-fetch.sh [--publish]` fetches packages for it. Both need the repo signing key.
 
 ### Repository layout
 

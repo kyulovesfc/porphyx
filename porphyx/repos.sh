@@ -11,7 +11,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF="${PX_PACMAN_CONF:-/etc/pacman.conf}"
 MIRRORLIST="${PX_MIRRORLIST:-/etc/pacman.d/porphyx-mirrorlist}"
 SNAP_CONF="${PX_SNAPSHOT_CONF:-$HERE/snapshot.conf}"
-PORPHYX_URL=https://github.com/kyulovesfc/porphyx/releases/download/repo
+PORPHYX_URL=https://porphyx.gitlab.io/porphyx/x86_64
+PORPHYX_MIRROR=https://github.com/kyulovesfc/porphyx/releases/download/repo
 die() { echo "ERROR: $*" >&2; exit 1; }
 # KYU-OFFLINE: during an offline install the only repo is the one of the ISO; the installer runs this again at the end
 if [ -z "${PX_PACMAN_CONF:-}" ] && [ -e /etc/porphyx/offline-install ]; then echo "repos: offline install, left for the end"; exit 0; fi
@@ -34,17 +35,17 @@ fi
 
 tmp="$(mktemp)" || die "mktemp failed"
 # [porphyx] goes before [core]: pacman takes a package from the first repo that has it, so what [porphyx] carries stays pinned
-if awk -v url="$PORPHYX_URL" '
+if awk -v url="$PORPHYX_URL" -v alt="$PORPHYX_MIRROR" '
     /^\[porphyx\]$/ { skip=1; next }
     skip && /^\[/ { skip=0 }
     skip { next }
-    /^\[core\]$/ && done==0 { print "[porphyx]"; print "SigLevel = Required DatabaseOptional"; print "Server = " url; print ""; done=1 }
+    /^\[core\]$/ && done==0 { print "[porphyx]"; print "SigLevel = Required DatabaseOptional"; print "Server = " url; print "Server = " alt; print ""; done=1 }
     { print }
     END { exit (done == 1) ? 0 : 3 }
   ' "$CONF" > "$tmp"; then
   put "$tmp" "[porphyx] placed before [core] in $CONF"
 else
-  grep -q '^\[porphyx\]' "$CONF" || printf '\n[porphyx]\nSigLevel = Required DatabaseOptional\nServer = %s\n' "$PORPHYX_URL" >> "$CONF" || die "could not write $CONF"
+  grep -q '^\[porphyx\]' "$CONF" || printf '\n[porphyx]\nSigLevel = Required DatabaseOptional\nServer = %s\nServer = %s\n' "$PORPHYX_URL" "$PORPHYX_MIRROR" >> "$CONF" || die "could not write $CONF"
   echo "WARNING: no [core] in $CONF, [porphyx] left where it is" >&2
 fi
 if [ "${1:-}" = "--porphyx-only" ]; then rm -f "$tmp"; exit 0; fi

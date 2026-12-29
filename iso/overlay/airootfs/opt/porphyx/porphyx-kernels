@@ -67,7 +67,7 @@ REPO_OK=0
 if [ -e "$ROOT/etc/porphyx/offline-install" ]; then
   echo "== Repos: offline install, packages come from the ISO"
   REPO_OK=1
-elif [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && curl -fsI --max-time 20 https://github.com/kyulovesfc/porphyx/releases/download/repo/porphyx.db >/dev/null 2>&1; then
+elif [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && { curl -fsI --max-time 20 https://porphyx.gitlab.io/porphyx/x86_64/porphyx.db || curl -fsIL --max-time 20 https://github.com/kyulovesfc/porphyx/releases/download/repo/porphyx.db; } >/dev/null 2>&1; then
   echo "== Repos: [porphyx] and Arch snapshot"
   install -Dm755 "$PX/repos.sh" "$ROOT/root/.porphyx-repos/repos.sh"
   install -Dm644 "$PX/snapshot.conf" "$ROOT/root/.porphyx-repos/snapshot.conf"
@@ -76,7 +76,7 @@ elif [ -f "$PX/repos.sh" ] && [ -f "$PX/snapshot.conf" ] && curl -fsI --max-time
   if ch bash /root/.porphyx-repos/repos.sh; then REPO_OK=1; else warn "the [porphyx] repo could not be set up"; fi
   rm -rf "$ROOT/root/.porphyx-repos"
 else
-  warn "github.com is not reachable (or repos.sh/snapshot.conf is missing): the EAC kernel is not installed"
+  warn "the [porphyx] repo is not reachable (or repos.sh/snapshot.conf is missing): the EAC kernel is not installed"
 fi
 
 # Shelly needs the libalpm of the patched pacman: the [core] build lacks alpm_pkg_get_installed_db. [porphyx] carries it.

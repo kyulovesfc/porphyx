@@ -49,4 +49,5 @@ S=$(bsdtar -xOf porphyx.db '*/desc' | grep -cx '%PGPSIG%')
 [ "${#NEW[@]}" = 0 ] || gh release upload "$TAG" -R "$REPO" --clobber "${NEW[@]}"
 gh release upload "$TAG" -R "$REPO" --clobber ./*.pkg.tar.zst.sig
 gh release upload "$TAG" -R "$REPO" --clobber porphyx.db porphyx.db.sig porphyx.files porphyx.files.sig
+bash "$HERE/pages-publish.sh" "$W"
 echo "publicado en $REPO ($TAG): $E paquetes firmados"

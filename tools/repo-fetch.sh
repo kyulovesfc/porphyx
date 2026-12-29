@@ -6,7 +6,7 @@ set -Eeuo pipefail
 trap 'echo "ERROR: line $LINENO: $BASH_COMMAND" >&2' ERR
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE=https://mirror.cachyos.org/repo/x86_64/cachyos
-PORPHYX=https://github.com/kyulovesfc/porphyx/releases/download/repo
+PORPHYX=https://porphyx.gitlab.io/porphyx/x86_64
 KEYFPR=882DCFE48E2051D48E2562ABF3B607488DB35A47
 OUT="${PX_FETCH_DIR:-$HOME/porphyx-pkgs/fetch}"
 PUBLISH=0; PKGS=()
