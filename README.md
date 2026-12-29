@@ -71,6 +71,12 @@ The offline ISO (installs without a network, about 4 GB):
 curl -fsSL https://raw.githubusercontent.com/kyulovesfc/porphyx/main/get-iso.sh | KIND=offline bash
 ```
 
+If GitHub is down, use the same script from the mirror (add `KIND=offline` before `bash` for the offline ISO):
+
+```bash
+curl -fsSL https://gitlab.com/porphyx/porphyx/-/raw/main/get-iso.sh | bash
+```
+
 ## Installation
 
 Boot the ISO and run `porphyx-install`.
