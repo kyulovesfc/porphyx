@@ -86,7 +86,7 @@ If that stage reports errors, the base system is already installed. Log in on a 
 Not tested outside the ISO:
 
 ```bash
-git clone https://github.com/kyulovesfc/porphyx.git ~/porphyx
+git clone https://github.com/kyulovesfc/porphyx.git ~/porphyx   # mirror: https://gitlab.com/porphyx/porphyx.git
 bash ~/porphyx/porphyx/porphyx-setup.sh
 ```
 
@@ -153,7 +153,7 @@ Installs the second-stage packages and dotfiles (runs `install.sh`), the `porphy
 
 ## Updates and trust
 
-`update` and `sync` fetch, verify the SSH signature against `/etc/porphyx/allowed_signers` and only then merge. An unsigned or unknown commit stops the command and nothing is applied.
+`update` and `sync` fetch, verify the SSH signature against `/etc/porphyx/allowed_signers` and only then merge. An unsigned or unknown commit stops the command and nothing is applied. If GitHub cannot be reached, the code comes from the mirror on GitLab, with the same signature check.
 
 | Protected | Not yet protected |
 |---|---|

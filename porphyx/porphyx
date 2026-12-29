@@ -2,6 +2,8 @@
 # porphyx — comando del sistema. Uso: porphyx setup
 set -Eeuo pipefail
 REPO_URL=https://github.com/kyulovesfc/porphyx
+REPO_MIRROR=https://gitlab.com/porphyx/porphyx.git
+export GIT_TERMINAL_PROMPT=0
 REPO_DIR="${PORPHYX_REPO:-$HOME/porphyx}"
 SIGNERS=/etc/porphyx/allowed_signers
 
@@ -15,8 +17,13 @@ verify_commit() {
 # Descarga, verifica y hasta entonces mezcla
 verified_pull() {
   [ -f "$SIGNERS" ] || { echo "ERROR: falta $SIGNERS" >&2; exit 1; }
-  git -C "$REPO_DIR" fetch -q || { echo "ERROR: no se pudo descargar (sin red)" >&2; exit 1; }
   git -C "$REPO_DIR" rev-parse -q --verify '@{u}' >/dev/null 2>&1 || { echo "ERROR: la rama actual de $REPO_DIR no sigue ninguna rama remota" >&2; exit 1; }
+  git -C "$REPO_DIR" fetch -q || {
+    local up b
+    up="$(git -C "$REPO_DIR" rev-parse --abbrev-ref '@{u}')"; b="${up#*/}"
+    echo "AVISO: no se pudo descargar del origen; usando el espejo" >&2
+    git -C "$REPO_DIR" fetch -q "$REPO_MIRROR" "+refs/heads/$b:refs/remotes/$up" || { echo "ERROR: no se pudo descargar (sin red)" >&2; exit 1; }
+  }
   verify_commit '@{u}'
   git -C "$REPO_DIR" merge -q --ff-only '@{u}' || { echo "ERROR: no se pudo actualizar $REPO_DIR (cambios locales)" >&2; exit 1; }
   verify_commit HEAD
@@ -59,7 +66,7 @@ case "${1:-help}" in
         ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { echo "ERROR: sin internet; conectate y vuelve a correr: porphyx setup" >&2; exit 1; }
       fi
       command -v git >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm git
-      git clone --depth 1 "$REPO_URL" "$REPO_DIR"
+      git clone --depth 1 "$REPO_URL" "$REPO_DIR" || { git clone --depth 1 -b main "$REPO_MIRROR" "$REPO_DIR" && git -C "$REPO_DIR" remote set-url origin "$REPO_URL"; }
     fi
     [ -f "$REPO_DIR/porphyx/porphyx-setup.sh" ] || { echo "ERROR: falta porphyx/porphyx-setup.sh en $REPO_DIR" >&2; exit 1; }
     [ ! -f "$SIGNERS" ] || verify_commit HEAD
