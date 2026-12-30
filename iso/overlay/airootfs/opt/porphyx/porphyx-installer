@@ -23,7 +23,7 @@ die() { echo "ERROR: $*" >&2; echo "ERROR: $*" >> "${LOGF:-/dev/null}"; exit 1; 
 pick() {
   fzf --reverse --no-unicode --no-multi --delimiter='\t' --tabstop="${2:-18}" \
     --highlight-line --color=16,fg+:black,bg+:magenta,hl:magenta,hl+:black:underline,pointer:black:magenta,gutter:-1,prompt:magenta,info:magenta,separator:magenta,spinner:magenta,header:white \
-    --prompt="$1: " --header="Type to search. Enter: choose. Esc: back." | cut -f1
+    --prompt="$1: " --header="Type to search. Enter: choose. Esc: back." "${@:3}" | cut -f1
 }
 
 SYS_LANG=""; KEYMAP=us; TZONE=""
@@ -164,7 +164,9 @@ list_timezones() {
 step_timezone() {
   local out
   clear
-  out=$(list_timezones | awk -F'\t' -v c="$TZONE" '$1==c{print; next} {r[++n]=$0} END{for(i=1;i<=n;i++) print r[i]}' | pick "Time zone (country or city)" 34) || return 1
+  out=$(list_timezones | awk -F'\t' -v c="$TZONE" '$1==c{print; next} {r[++n]=$0} END{for(i=1;i<=n;i++) print r[i]}' | pick "Time zone (country or city)" 34 \
+    --preview 'while :; do printf "\033[2J"; TZ={1} LC_ALL=C date "+%a %d %b %Y  %I:%M:%S %p"; sleep 1; done' \
+    --preview-window=up,1,border-bottom) || return 1
   [ -n "$out" ] || return 1
   TZONE="$out"; return 0
 }
@@ -203,7 +205,7 @@ PYBL
     base_ply="${ply[0]}"
     if [ -n "$was_boot" ]; then dflt="$prev_ply"; fi
     for k in "${ply[@]}"; do if [ "$k" = bgrt ]; then base_ply=bgrt; fi; done
-    items=(porphyx "Black screen: no text on boot or shutdown (recommended)" none "No boot splash")
+    items=(porphyx "Black screen: no text on boot or shutdown" none "No boot splash")
     out=$(wt --title "Boot splash" --default-item "$dflt" --menu "Plymouth boot splash" 12 74 2 "${items[@]}") || return 1
     if [ "$out" != none ]; then PLY="$out"; PLY_ARCH="$out"; fi
     if [ "$out" = porphyx ]; then PLY_ARCH="$base_ply"; fi
@@ -215,7 +217,7 @@ step_eac() {
   local out dflt=no
   [ "$PX_EAC" = 1 ] && dflt=yes
   out=$(wt --title "Anti-cheat kernel" --default-item "$dflt" --menu "Also install the CachyOS kernel for games with Easy Anti-Cheat? Using it for those games needs Secure Boot." 13 74 2 \
-    no "No (recommended)" yes "Yes, add the EAC kernel") || return 1
+    yes "Yes, add the EAC kernel" no "No") || return 1
   if [ "$out" = yes ]; then PX_EAC=1; else PX_EAC=0; fi
   return 0
 }
@@ -459,7 +461,7 @@ do_install() {
   umount -R /mnt 2>/dev/null
   clear
   [ -z "${PX_AUTO:-}" ] || px_auto_done
-  local -a fopts=("Power off (recommended)" "Reboot" "Stay in the live system")
+  local -a fopts=("Power off" "Reboot" "Stay in the live system")
   local fsel=0 fi_ fk fk2
   printf '\n  Porphyx Linux is installed. Remove the installation medium before booting.\n\n'
   tput civis 2>/dev/null || true
