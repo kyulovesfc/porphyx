@@ -26,7 +26,7 @@ order = [ "default" ]
     capsule_group = []
     capsule_opacity = 1.0
     capsule_padding = 6.0
-    capsule_radius = 0.0
+    capsule_radius = 80.0
     capsule_thickness = 0.75999999046325684
     center = [ "notifications", "spacer_2", "clock", "spacer_2", "caffeine" ]
     concave_edge_corners = false
@@ -485,7 +485,7 @@ frame_rate = 144
 
 [plugins]
 auto_update = "all"
-enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "noctalia/world_clock" ]
+enabled = [ "noctalia/screen_recorder", "8bury/lid-guard" ]
 
     [[plugins.source]]
     enabled = true
@@ -864,7 +864,7 @@ type = "sysmon"
 
 [widget.workspaces]
 active_pill_size = 1.0
-capsule_radius = 0
+capsule_radius = 80.0
 empty_color = "surface_container"
 focused_color = "primary"
 hide_when_empty = true
