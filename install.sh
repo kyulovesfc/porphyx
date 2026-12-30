@@ -318,6 +318,12 @@ echo "== Power button (lock + suspend) =="
 sudo install -Dm644 "$REPO_DIR/logind/50-porphyx-powerkey.conf" /etc/systemd/logind.conf.d/50-porphyx-powerkey.conf
 sudo systemctl kill -s HUP systemd-logind 2>/dev/null || true
 
+# bluetooth apagado al arrancar
+if [ -f /etc/bluetooth/main.conf ]; then
+  sudo sed -i -E 's/^[[:space:]]*#?[[:space:]]*AutoEnable[[:space:]]*=.*/AutoEnable=false/' /etc/bluetooth/main.conf
+  grep -qx 'AutoEnable=false' /etc/bluetooth/main.conf || printf '\n[Policy]\nAutoEnable=false\n' | sudo tee -a /etc/bluetooth/main.conf >/dev/null
+fi
+
 # KYU-TERMINAL-APPS
 echo "== Terminal apps (cava, cmatrix, lavat, tty-clock, playerctl) =="
 for pkg in cava cmatrix playerctl; do

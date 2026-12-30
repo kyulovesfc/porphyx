@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# porphyx-lidguard: enciende Lid Guard al iniciar sesion (misma unidad que usa el plugin).
+U=noctalia-lid-guard.service
+systemctl --user is-active --quiet "$U" && exit 0
+systemctl --user reset-failed "$U" >/dev/null 2>&1
+exec systemd-run --user --quiet --collect --unit="$U" --description='Noctalia Lid Guard' \
+  systemd-inhibit --what=handle-lid-switch --who='Noctalia Lid Guard' \
+  --why='Keep background jobs running while the laptop lid is closed' --mode=block sleep infinity
