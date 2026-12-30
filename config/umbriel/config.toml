@@ -44,7 +44,7 @@ noise = 0.03
 saturation = 1.0
 
 [layout]
-mode = "scrolling"
+mode = "dwindle"
 gap = 16
 
 [layout.scrolling]
