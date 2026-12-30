@@ -161,10 +161,21 @@ list_timezones() {
   printf 'UTC\t\n'
 }
 
+# antepone la hora actual (hora:minutos) de cada zona; printf es interno, no lanza un proceso por zona
+with_time() {
+  local z rest t
+  local -x TZ LC_ALL=C
+  while IFS=$'\t' read -r z rest; do
+    TZ=$z
+    printf -v t '%(%I:%M %p)T' -1
+    printf '%s\t%s   %s\n' "$z" "$t" "$rest"
+  done
+}
+
 step_timezone() {
   local out
   clear
-  out=$(list_timezones | awk -F'\t' -v c="$TZONE" '$1==c{print; next} {r[++n]=$0} END{for(i=1;i<=n;i++) print r[i]}' | pick "Time zone (country or city)" 34 \
+  out=$(list_timezones | awk -F'\t' -v c="$TZONE" '$1==c{print; next} {r[++n]=$0} END{for(i=1;i<=n;i++) print r[i]}' | with_time | pick "Time zone (country or city)" 34 \
     --preview 'while :; do printf "\033[2J"; TZ={1} LC_ALL=C date "+%a %d %b %Y  %I:%M:%S %p"; sleep 1; done' \
     --preview-window=up,1,border-bottom) || return 1
   [ -n "$out" ] || return 1
