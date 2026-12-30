@@ -248,7 +248,8 @@ icon_color = "primary"
 type = "8bury/lid-guard:lid-guard"
 
 [widget.media]
-max_length = 670
+hide_artist = true
+max_length = 333
 
 [widget.nightlight]
 color = "primary"
