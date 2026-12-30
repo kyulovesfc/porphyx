@@ -17,3 +17,7 @@ alias ll='eza -la --icons --git'
 
 # Porphyx: scripts propios
 export PATH="$HOME/.local/bin:$PATH"
+
+# reloj en 12 h con AM/PM y lavat en el color principal (slot magenta del tema)
+alias tty-clock='tty-clock -sct -C 5'
+alias lavat='lavat -c magenta -s 4'

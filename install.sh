@@ -105,7 +105,6 @@ outs = outs or ['eDP-1']
 i = tpl.index('    [lockscreen_widgets.widget.')
 head, body = tpl[:i], tpl[i:]
 tpl_ids = list(dict.fromkeys(re.findall(r'lockscreen-widget-[0-9]{16}', body)))
-tpl_ids = list(dict.fromkeys(re.findall(r'lockscreen-widget-[0-9]{16}', body)))
 parts, ids = [], []
 for n, o in enumerate(outs):
     new = {old: 'lockscreen-widget-%016d' % (n * len(tpl_ids) + i + 1) for i, old in enumerate(tpl_ids)}

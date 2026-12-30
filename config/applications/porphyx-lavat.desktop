@@ -2,7 +2,7 @@
 Type=Application
 Name=Lavat
 Comment=Lampara de lava en terminal
-Exec=foot --app-id=porphyx-lavat --title=Lavat lavat -c magenta -k cyan -R 1 -s 4
+Exec=foot --app-id=porphyx-lavat --title=Lavat lavat -c magenta -s 4
 Icon=utilities-terminal
 Categories=System;Utility;
 Keywords=lavat;lava;lampara;

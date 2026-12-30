@@ -53,18 +53,17 @@ verify() {
 }
 
 pick_keyboard() {
-  local cur out samp
-  cur=$(cat /run/porphyx/keymap 2>/dev/null)
+  local out samp
   samp="! @ # \$ % & / ( ) = ? ' ; : _ - + * [ ] { }"
   while :; do
+    loadkeys us 2>/dev/null  # el buscador siempre se escribe en us
     clear
-    out=$({ [ -z "$cur" ] || echo "$cur"; localectl list-keymaps 2>/dev/null; } | awk 'seen[$0]++ == 0' |
+    out=$({ echo us; localectl list-keymaps 2>/dev/null; } | awk 'seen[$0]++ == 0' |
       pick "Keyboard (us, latam: la-latin1, es, uk...)") || return 1
     [ -n "$out" ] || return 1
     if ! loadkeys "$out" 2>/dev/null; then
       msg "Keyboard" "The layout could not be applied on this console. If you are on a real console, symbols in the Wi-Fi password may be typed wrong." 10 66
     fi
-    cur="$out"
     wt --title "Keyboard test" --ok-button "Continue" --cancel-button "Change layout" --inputbox "Type these symbols and check they appear exactly as shown:\n\n  $samp\n\nContinue if they match, or change the layout." 13 66 >/dev/null || continue
     mkdir -p /run/porphyx && printf '%s\n' "$out" > /run/porphyx/keymap
     return 0
