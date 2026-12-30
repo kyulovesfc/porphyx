@@ -28,7 +28,7 @@ pick() {
 
 SYS_LANG=""; KEYMAP=us; TZONE=""
 DISK=""; DISK_SIZE=""; LAYOUT=btrfs; SWAP=zram
-BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0; PX_ACCENT=mono; PX_EAC=0
+BOOT=""; PLY=""; PLY_ARCH=""; PX_HOSTNAME=porphyx; PX_USERNAME=""; UHASH=""; ROOTHASH=""; ROOT_MODE=same; SUDO=1; SHELL_CHOICE=zsh; KERN_ARCH=0; PX_ACCENT=mono; PX_EAC=1
 SEL=(); DE_PKGS=(); DE_LIST=(); DE_CHOICE=""; PASSHASH=""
 CFG=/tmp/porphyx-archinstall.json
 LOGF=/tmp/porphyx-installer.log
@@ -228,7 +228,7 @@ step_eac() {
   local out dflt=no
   [ "$PX_EAC" = 1 ] && dflt=yes
   out=$(wt --title "Anti-cheat kernel" --default-item "$dflt" --menu "Also install the CachyOS kernel for games with Easy Anti-Cheat? Using it for those games needs Secure Boot." 13 74 2 \
-    yes "Yes, add the EAC kernel" no "No") || return 1
+    yes "Install it (for anti-cheat games, needs Secure Boot)" no "Skip it (only the Porphyx and LTS kernels)") || return 1
   if [ "$out" = yes ]; then PX_EAC=1; else PX_EAC=0; fi
   return 0
 }
