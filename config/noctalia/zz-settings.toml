@@ -1,4 +1,4 @@
-# Barra, widgets, tema y fondo de Kyu (generado desde settings.toml; lockscreen va en zz-lockscreen.toml).
+# Barra, widgets, tema y fondo de Porphyx (lockscreen va en zz-lockscreen.toml).
 config_version = 20
 
 [bar]
@@ -42,15 +42,16 @@ order = [ "default", "Utilities" ]
     thickness = 33
 
     [bar.default]
-    capsule_radius = "auto"
-    concave_edge_corners = true
-    margin_ends = "1%"
-    radius = 80
-    radius_bottom_left = 80
-    radius_bottom_right = 80
-    radius_top_left = 80
-    radius_top_right = 80
-    center = [ "settings", "spacer_1", "clock", "spacer_1", "bar" ]
+
+    border_width = 0.0
+    shadow = false
+    contact_shadow = false
+    capsule = true
+    capsule_fill = "surface"
+    capsule_opacity = 1.0
+    margin_edge = 1.0
+    position = "top"
+    center = [ "settings", "spacer_1", "clock", "spacer_1" ]
     end = [ "battery", "spacer_1", "session", "spacer_1" ]
     scale = 1.1000000089406967
     start = [ "spacer_1", "workspaces", "spacer_1", "media", "spacer_1" ]
@@ -102,11 +103,8 @@ hide_delay_ms = 1000
     [osd.kinds]
     nightlight = false
 
-[plugin_settings."noctalia/world_clock"]
-text_size = "small"
-
 [plugins]
-enabled = [ "noctalia/screen_recorder", "8bury/lid-guard", "noctalia/world_clock" ]
+enabled = [ "noctalia/screen_recorder", "8bury/lid-guard" ]
 
 [shell]
 avatar_path = "/home/kyu/Pictures/Wallpapers/Porphyx_PFP.png"
@@ -138,7 +136,7 @@ wallpaper_scheme = "dysfunctional"
 
     [theme.templates]
     builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "umbriel" ]
-    community_ids = []
+    community_ids = [ "zen-browser", "zed", "fastfetch", "papirus-icons" ]
 
 [wallpaper]
 transition = [ "fade" ]
@@ -152,11 +150,6 @@ transition = [ "fade" ]
 [widget.audio_visualizer]
 bands = 128
 width = 404
-
-[widget.bar]
-color = "primary"
-enable_scroll = false
-type = "noctalia/world_clock:bar"
 
 [widget.battery]
 color = "primary"
@@ -222,5 +215,5 @@ color = "primary"
 capsule_border_width = 0.0
 scale = 1.25
 style = "focus_hint"
-capsule_radius = 12
+capsule_radius = 80.0
 occupied_color = "primary_container"

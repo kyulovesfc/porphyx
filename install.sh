@@ -104,11 +104,13 @@ for d in sorted(glob.glob('/sys/class/drm/card*-*')):
 outs = outs or ['eDP-1']
 i = tpl.index('    [lockscreen_widgets.widget.')
 head, body = tpl[:i], tpl[i:]
+tpl_ids = list(dict.fromkeys(re.findall(r'lockscreen-widget-[0-9]{16}', body)))
 parts, ids = [], []
-for n, o in enumerate(outs, 1):
-    cid = 'lockscreen-widget-%016d' % n
-    parts.append(body.replace('eDP-1', o).replace('lockscreen-widget-0000000000000001', cid))
-    ids += ['lockscreen-login-box@' + o, cid]
+for n, o in enumerate(outs):
+    new = {old: 'lockscreen-widget-%016d' % (n * len(tpl_ids) + i + 1) for i, old in enumerate(tpl_ids)}
+    part = re.sub(r'lockscreen-widget-[0-9]{16}', lambda m: new[m.group(0)], body.replace('eDP-1', o))
+    parts.append(part.replace('/home/kyu/', os.path.expanduser('~') + '/').rstrip() + chr(10) * 2)
+    ids += ['lockscreen-login-box@' + o] + list(new.values())
 head = re.sub(r'(?m)^widget_order = .*$', 'widget_order = [ ' + ', '.join('"%s"' % x for x in ids) + ' ]', head)
 out = head + ''.join(parts)
 tomllib.loads(out)
