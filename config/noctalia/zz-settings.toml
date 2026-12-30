@@ -2,44 +2,7 @@
 config_version = 20
 
 [bar]
-order = [ "default", "Utilities" ]
-
-    [bar.Utilities]
-    auto_hide = true
-    capsule_border = "primary_container"
-    capsule_fill = "primary"
-    capsule_foreground = "on_primary"
-    center = []
-    enabled = false
-    end = []
-    layer = "overlay"
-    margin_ends = 300
-    padding = 2
-    position = "right"
-    radius = 0
-    reserve_space = false
-    scale = 1.2500000111758709
-    show_on_workspace_switch = false
-    start = [
-        "spacer_3",
-        "network",
-        "spacer_3",
-        "bluetooth",
-        "spacer_3",
-        "volume",
-        "spacer_3",
-        "input_volume",
-        "spacer_3",
-        "brightness",
-        "spacer_3",
-        "notifications",
-        "spacer_3",
-        "spacer_3",
-        "spacer_3",
-        "clipboard",
-        "spacer_3"
-    ]
-    thickness = 33
+order = [ "default" ]
 
     [bar.default]
 

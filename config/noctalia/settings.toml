@@ -3,133 +3,113 @@ config_version = 20
 [audio]
 spectrum_frame_rate = 144
 
-[bar.default]
-background_opacity = 0.09999999776482582
-border = "primary"
-capsule_radius = 80.0
-capsule_thickness = 0.9999999813735485
-center = [ "group:g1" ]
-concave_edge_corners = true
-end = [ "group:g8", "group:g6", "group:g2", "group:g5", "spacer_1" ]
-radius = 80
-radius_bottom_left = 80
-radius_bottom_right = 80
-radius_top_left = 80
-radius_top_right = 80
-start = [ "spacer_1", "control-center", "group:g4", "group:g3" ]
+[bar]
+order = [ "default" ]
 
-    [[bar.default.capsule_group]]
-    accordion = true
-    accordion_delay_ms = 250
-    accordion_direction = "end"
-    accordion_duration = 1000
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g1"
-    members = [ "date", "clock" ]
-    opacity = 0.15000000596046448
-    padding = 12.0
-    radius = 80.0
-    widget_spacing = 20
+    [bar.default]
+    background_opacity = 0.09999999776482582
+    border = "primary"
+    capsule_radius = 80.0
+    capsule_thickness = 0.9999999813735485
+    center = [ "group:g1" ]
+    concave_edge_corners = true
+    end = [ "group:g8", "group:g6", "group:g2", "group:g5", "spacer_1" ]
+    radius = 80
+    radius_bottom_left = 80
+    radius_bottom_right = 80
+    radius_top_left = 80
+    radius_top_right = 80
+    start = [ "spacer_1", "control-center", "workspaces", "group:g3" ]
 
-    [[bar.default.capsule_group]]
-    accordion = true
-    accordion_delay_ms = 200
-    accordion_direction = "start"
-    accordion_duration = 250
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g2"
-    members = [ "settings", "network", "bluetooth", "notifications" ]
-    opacity = 0.15000000596046448
-    padding = 6.0
-    radius = 80.0
-    widget_spacing = 20
+        [[bar.default.capsule_group]]
+        accordion = true
+        accordion_delay_ms = 250
+        accordion_direction = "end"
+        accordion_duration = 1000
+        border_width = 1.0
+        enabled = true
+        fill = "primary"
+        id = "g1"
+        members = [ "date", "clock" ]
+        opacity = 0.15000000596046448
+        padding = 12.0
+        radius = 80.0
+        widget_spacing = 20
 
-    [[bar.default.capsule_group]]
-    accordion = true
-    accordion_delay_ms = 250
-    accordion_direction = "end"
-    accordion_duration = 1000
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g3"
-    members = [ "media", "audio_vis" ]
-    opacity = 0.15000000596046448
-    padding = 6.0
-    radius = 80.0
-    widget_spacing = 20
+        [[bar.default.capsule_group]]
+        accordion = true
+        accordion_delay_ms = 200
+        accordion_direction = "start"
+        accordion_duration = 250
+        border_width = 1.0
+        enabled = true
+        fill = "primary"
+        id = "g2"
+        members = [ "settings", "network", "bluetooth", "notifications", "volume", "brightness" ]
+        opacity = 0.15000000596046448
+        padding = 6.0
+        radius = 80.0
+        widget_spacing = 20
 
-    [[bar.default.capsule_group]]
-    accordion = false
-    accordion_direction = "end"
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g4"
-    members = [ "workspaces" ]
-    opacity = 0.15000000596046448
-    padding = 6.0
-    radius = 80.0
-    widget_spacing = 20
+        [[bar.default.capsule_group]]
+        accordion = false
+        accordion_delay_ms = 200
+        accordion_direction = "end"
+        accordion_duration = 250
+        border_width = 1.0
+        enabled = true
+        fill = "primary"
+        id = "g3"
+        members = [ "media", "audio_vis" ]
+        opacity = 0.15000000596046448
+        padding = 6.0
+        radius = 80.0
+        widget_spacing = 20
 
-    [[bar.default.capsule_group]]
-    accordion = false
-    accordion_delay_ms = 200
-    accordion_direction = "start"
-    accordion_duration = 250
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g5"
-    members = [ "battery", "session" ]
-    opacity = 0.15000000596046448
-    padding = 6.0
-    radius = 80.0
-    widget_spacing = 10
+        [[bar.default.capsule_group]]
+        accordion = true
+        accordion_delay_ms = 200
+        accordion_direction = "start"
+        accordion_duration = 250
+        border_width = 1.0
+        enabled = true
+        fill = "primary"
+        id = "g6"
+        members = [ "lid-guard", "clipboard", "recorder_2", "screenshot", "nightlight", "caffeine", "color_picker" ]
+        opacity = 0.15000000596046448
+        padding = 6.0
+        radius = 80.0
+        widget_spacing = 20
 
-    [[bar.default.capsule_group]]
-    accordion = true
-    accordion_delay_ms = 200
-    accordion_direction = "start"
-    accordion_duration = 250
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g6"
-    members = [
-        "lid-guard",
-        "clipboard",
-        "recorder_2",
-        "screenshot",
-        "nightlight",
-        "caffeine",
-        "color_picker",
-        "volume",
-        "brightness"
-    ]
-    opacity = 0.15000000596046448
-    padding = 6.0
-    radius = 80.0
-    widget_spacing = 20
+        [[bar.default.capsule_group]]
+        accordion = true
+        accordion_delay_ms = 200
+        accordion_direction = "start"
+        accordion_duration = 250
+        border_width = 1.0
+        enabled = true
+        fill = "primary"
+        id = "g8"
+        members = [ "privacy", "sysmon", "ram", "cpu", "power_profile" ]
+        opacity = 0.15000000596046448
+        padding = 6.0
+        radius = 80.0
+        widget_spacing = 20
 
-    [[bar.default.capsule_group]]
-    accordion = true
-    accordion_delay_ms = 200
-    accordion_direction = "start"
-    accordion_duration = 250
-    border_width = 1.0
-    enabled = true
-    fill = "primary"
-    id = "g8"
-    members = [ "privacy", "sysmon", "ram", "cpu", "power_profile" ]
-    opacity = 0.15000000596046448
-    padding = 6.0
-    radius = 80.0
-    widget_spacing = 20
+        [[bar.default.capsule_group]]
+        accordion = true
+        accordion_delay_ms = 200
+        accordion_direction = "start"
+        accordion_duration = 250
+        border_width = 1.0
+        enabled = true
+        fill = "primary"
+        id = "g5"
+        members = [ "session", "battery" ]
+        opacity = 0.15000000596046448
+        padding = 6.0
+        radius = 80.0
+        widget_spacing = 15
 
 [bluetooth]
 connect_when_enabled = true
@@ -141,7 +121,7 @@ event_date_format = "%d/%B/%Y"
 [control_center]
 sidebar = "full"
 sidebar_section = "full"
-width = 760
+width = 700
 
     [[control_center.shortcuts]]
     type = "power_profile"
@@ -172,6 +152,20 @@ widget_order = []
 
     [desktop_widgets.widget]
 
+[dock]
+auto_hide = false
+background_opacity = 0.3299999926239252
+concave_edge_corners = true
+icon_shadow = true
+pinned = [ "com.shellyorg.shelly", "zen", "foot", "dev.zed.Zed" ]
+radius = 80
+radius_bottom_left = 80
+radius_bottom_right = 80
+radius_top_left = 80
+radius_top_right = 80
+shadow = true
+smart_auto_hide = true
+
 [osd]
 hide_delay_ms = 700
 
@@ -190,12 +184,15 @@ umbriel_overview_type_to_launch_enabled = true
     app_grid = false
     category_icons_only = true
 
+    [shell.screen_corners]
+    enabled = true
+
 [theme]
 custom_palette = "Porphyx"
+source = "custom"
 wallpaper_scheme = "vibrant"
 
     [theme.templates]
-    builtin_ids = [ "btop", "cava", "foot", "gtk3", "gtk4", "luciole", "umbriel" ]
     community_ids = []
 
 [wallpaper.default]
@@ -203,6 +200,12 @@ path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"
 
 [wallpaper.last]
 path = "/home/kyu/Pictures/Wallpapers/Porphyx_WPP.png"
+
+[widget.audio_vis]
+bands = 64
+color_2 = "primary_container"
+scale = 2.5
+show_when_idle = false
 
 [widget.battery]
 display_mode = "graphic"
@@ -222,6 +225,8 @@ color = "primary"
 icon_color = "primary"
 
 [widget.control-center]
+capsule_fill = "primary"
+capsule_opacity = 0.15
 color = "primary"
 glyph = "navigation"
 icon_color = "primary"
@@ -238,7 +243,12 @@ icon_color = "primary"
 glyph = "grid-dots"
 
 [widget.lid-guard]
+color = "primary"
+icon_color = "primary"
 type = "8bury/lid-guard:lid-guard"
+
+[widget.media]
+max_length = 670
 
 [widget.nightlight]
 color = "primary"
@@ -272,6 +282,8 @@ length = 20
 
 [widget.workspaces]
 active_pill_size = 2.0
+capsule_fill = "primary"
+capsule_opacity = 0.15
 pill_scale = 0.75
 show_icons = false
 style = "regular"

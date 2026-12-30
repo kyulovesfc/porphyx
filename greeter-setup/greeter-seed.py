@@ -72,6 +72,14 @@ if "palette" not in app and app.get("scheme", "Noctalia") == "Noctalia":
     save(sync, text)
     print("greeter: paleta Porphyx escrita en sync.toml")
 
+# fuente del greeter
+text = sync.read_text() if sync.exists() else ""
+if "font_family" not in tomllib.loads(text).get("appearance", {}):
+    line = 'font_family = "OpenDyslexic Nerd Font"\n'
+    new, n = re.subn(r"(?m)^\[appearance\][ \t]*\n", lambda m: m[0] + line, text, count=1)
+    save(sync, new if n else text + "\n[appearance]\n" + line)
+    print("greeter: fuente OpenDyslexic")
+
 # foto de perfil: el greeter la lee de AccountsService; despues la actualiza Noctalia al cambiarla
 user = sys.argv[2] if len(sys.argv) > 2 else ""
 if user and user != "root":
