@@ -4,16 +4,16 @@
   "dark": {
     "primary": "#8d00b5",
     "on_primary": "#ffffff",
-    "secondary": "#b84bd9",
+    "secondary": "#8d00b5",
     "on_secondary": "#ffffff",
-    "tertiary": "#a62bcb",
+    "tertiary": "#8d00b5",
     "on_tertiary": "#ffffff",
     "error": "#ff3347",
     "on_error": "#ffffff",
     "surface": "#000000",
     "on_surface": "#e8e8e8",
     "surface_container": "#000000",
-    "on_surface_variant": "#b46fdc",
+    "on_surface_variant": "#8d00b5",
     "outline_variant": "#3a1f4f",
     "shadow": "#000000",
     "hover": "#8d00b5",
@@ -21,7 +21,7 @@
     "terminal": {
       "background": "#000000",
       "foreground": "#e8e8e8",
-      "cursor": "#b84bd9",
+      "cursor": "#8d00b5",
       "cursor_text": "#121212",
       "selection_bg": "#8d00b5",
       "selection_fg": "#ffffff",
@@ -41,7 +41,7 @@
         "green": "#d9d9d9",
         "yellow": "#ffffff",
         "blue": "#a8a8a8",
-        "magenta": "#b84bd9",
+        "magenta": "#8d00b5",
         "cyan": "#ffffff",
         "white": "#ffffff"
       }
@@ -50,9 +50,9 @@
   "light": {
     "primary": "#8d00b5",
     "on_primary": "#ffffff",
-    "secondary": "#585858",
+    "secondary": "#8d00b5",
     "on_secondary": "#ffffff",
-    "tertiary": "#757575",
+    "tertiary": "#8d00b5",
     "on_tertiary": "#ffffff",
     "error": "#e8192c",
     "on_error": "#ffffff",
@@ -87,7 +87,7 @@
         "green": "#757575",
         "yellow": "#a8a8a8",
         "blue": "#5f5f5f",
-        "magenta": "#a62bcb",
+        "magenta": "#8d00b5",
         "cyan": "#343434",
         "white": "#e8e8e8"
       }

@@ -59,6 +59,9 @@ def recolor(text, name):
         for k in ("on_primary", "on_secondary", "on_tertiary", "on_hover"):
             d[k] = "#000000"
         d["terminal"]["selection_fg"] = "#000000"
+    if name == "red":  # error en ambar para no confundirlo con el enfasis rojo
+        d["error"], d["on_error"] = "#ffb000", "#000000"
+        l["error"], l["on_error"] = "#8a5a00", "#ffffff"
     p["dark"], p["light"] = d, l
     return json.dumps(p, indent=2) + "\n"
 
