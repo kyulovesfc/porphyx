@@ -29,6 +29,7 @@ A lightweight Arch Linux with a Noctalia desktop: the Umbriel Wayland compositor
 | Preview new packages | `porphyx update --check` | Only pulls `~/porphyx` | `porphyx/porphyx-update.sh` |
 | Get new config | `porphyx sync` | User config only | `porphyx/porphyx-sync.sh` |
 | Check that it is safe to reboot | `porphyx doctor` | No | `porphyx/porphyx-doctor.sh` |
+| Read the recovery guide offline | `porphyx recovery` | No | `docs/recovery.md` |
 | Go back to a snapshot | `porphyx rollback` | Yes, replaces `@` | `porphyx/porphyx-rollback.sh` |
 | Re-run the desktop stage | `porphyx setup` | Yes | `porphyx/porphyx-setup.sh` |
 | Set up Secure Boot | `sudo porphyx-secureboot` | Firmware keys | `iso/overlay/airootfs/opt/porphyx/` |
