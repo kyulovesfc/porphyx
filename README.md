@@ -222,7 +222,14 @@ The previous system is kept as the subvolume `@.broken-<date>`; delete it yourse
 
 `core`, `extra` and `multilib` follow one dated snapshot of the Arch Linux Archive (`porphyx/snapshot.conf`), so the base only moves when the repo moves it. `porphyx-mirror` downloads in parallel, with the archive as fallback.
 
-The signed `[porphyx]` repo (GitHub release `repo`) comes before `core`. It carries Umbriel, Noctalia, noctalia-greeter, Luciole, Zen Browser, Shelly and its pacman, ArtCraft, lavat, the zsh theme and the EAC kernel with its NVIDIA module.
+The signed `[porphyx]` repo (GitLab Pages, with the GitHub release `repo` as second server) comes before `core`. It carries Umbriel, Noctalia, noctalia-greeter, Luciole, Zen Browser, Shelly and its pacman, ArtCraft, lavat, the zsh theme and the EAC kernel with its NVIDIA module.
+
+### Update policy
+
+- The whole base is frozen to one dated snapshot, moved once a month.
+- Before a new date: `bash tools/offline-repo.sh && bash tools/audit.sh`, then a test install in a VM. Check boot (linux, linux-lts, systemd, mkinitcpio, btrfs-progs), display (mesa, NVIDIA, greetd, noctalia-greeter, umbriel, noctalia) and recovery (pacman, glibc, snapper, networkmanager).
+- A new date stays one week on `dev` before it reaches `main`.
+- Security fixes wait for the next date; a serious one moves the date early. Run the audit weekly.
 
 ## Keybindings
 
@@ -282,7 +289,9 @@ iso/build-iso.sh        # writes to iso/out/
 - UEFI only.
 - Snapshots and the EAC kernel need systemd-boot.
 - EAC needs Secure Boot with the keys enrolled.
-- Not tested on a wide range of hardware.
+- Tested in QEMU/KVM and on one laptop (ASUS TUF A16 FA607NUG: Ryzen 7 7445HS, RTX 4050).
+- Not tested: Intel graphics, desktops and other laptops.
+- `nvidia-open` does not support NVIDIA cards older than the GTX 16 / RTX 20 series.
 - Umbriel and Noctalia config schemas may change.
 
 ## License
