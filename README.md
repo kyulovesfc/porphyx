@@ -108,7 +108,7 @@ Run them as your user; `sudo` is asked when needed.
 
 1. Pulls `~/porphyx` and verifies the commit signature.
 2. Resolves the upgrade on a temporary database. If pacman cannot resolve it, nothing changes.
-3. With `--check`, lists the packages and stops.
+3. With `--check`, lists the packages and stops. Otherwise, an upgrade does not start below 40% battery while discharging, or with less than 5 GB free on `/` or 150 MB on `/boot` (`PX_FORCE=1` skips this).
 4. Applies the repo setup and upgrades packages. If there are packages to upgrade, takes pre and post snapshots.
 5. Refreshes the `porphyx` command and the snapshot boot entries.
 6. Runs the health check and tells you whether to reboot.

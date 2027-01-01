@@ -30,6 +30,31 @@ if [ "$NEWER" -gt 0 ]; then
 fi
 if [ "$CHECK" = 1 ]; then exit 0; fi
 
+# preflight: do not start an upgrade on a low battery or a nearly full disk (PX_FORCE=1 skips it)
+preflight() {
+  local sys="${PX_SYS:-/sys}/class/power_supply" b cap free
+  for b in "$sys"/*; do
+    [ "$(cat "$b/type" 2>/dev/null)" = Battery ] || continue
+    [ "$(cat "$b/scope" 2>/dev/null)" != Device ] || continue
+    cap="$(cat "$b/capacity" 2>/dev/null || echo 100)"
+    if [ "$(cat "$b/status" 2>/dev/null)" = Discharging ] && [ "${cap:-100}" -lt 40 ]; then
+      echo "ERROR: battery at $cap% and discharging: plug in the charger (nothing was changed)" >&2
+      return 1
+    fi
+  done
+  while read -r mnt need; do
+    free="$(df -Pm "$mnt" | awk 'NR==2{print $4}')"
+    if [ "$free" -lt "$need" ]; then
+      echo "ERROR: $mnt has $free MB free, $need MB needed (nothing was changed)" >&2
+      return 1
+    fi
+  done <<'EOF'
+/ 5120
+/boot 150
+EOF
+}
+if [ "$N" -gt 0 ] && [ "${PX_FORCE:-0}" != 1 ]; then preflight || exit 1; fi
+
 # 2. apply
 kv() { pacman -Q linux linux-lts linux-cachyos-eac nvidia-utils systemd 2>/dev/null || true; }
 BEFORE="$(kv)"
