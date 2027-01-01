@@ -226,10 +226,10 @@ The signed `[porphyx]` repo (GitLab Pages, with the GitHub release `repo` as sec
 
 ### Update policy
 
-- The whole base is frozen to one dated snapshot, moved once a month.
+- The whole base is frozen to one dated snapshot, moved every three months.
 - Before a new date: `bash tools/offline-repo.sh && bash tools/audit.sh`, then a test install in a VM. Check boot (linux, linux-lts, systemd, mkinitcpio, btrfs-progs), display (mesa, NVIDIA, greetd, noctalia-greeter, umbriel, noctalia) and recovery (pacman, glibc, snapper, networkmanager).
 - A new date stays one week on `dev` before it reaches `main`.
-- Security fixes wait for the next date; a serious one moves the date early. Run the audit weekly.
+- Security fixes wait for the next date; a serious one, or a fix you need, moves the date early. Zen can be updated on its own in `[porphyx]` (`tools/repo-fetch.sh --publish zen-browser-bin`).
 
 ## Keybindings
 
