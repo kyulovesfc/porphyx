@@ -48,6 +48,6 @@ grep -q '^PX INSTALL=ok' "$D/install.log" || fail "$D/install.log" "instalación
 echo "== 2/2 arranques: normal, kernel actualizado y kernel roto (verás panics, es a propósito)"
 vm "$D/boot.log" 1500 || fail "$D/boot.log" "el primer arranque no terminó"
 grep -q '^PX RESULT=ok' "$D/boot.log" || fail "$D/boot.log" "primer arranque"
-grep -E '^(==|AVISO|doctor:)' "$D/boot.log" || true
+grep -E '^(==|AVISO|WARNING|doctor:)' "$D/boot.log" || true
 echo "PASÓ en $((SECONDS / 60)) min. Logs: $D"
 [ -z "${PX_SHOW:-}" ] || { echo "== revisa la VM (prueba / porphyx) y apagala"; vm "$D/show.log" 86400 || true; }

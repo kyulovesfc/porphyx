@@ -132,8 +132,8 @@ Read-only. Checks that the system can boot again.
 
 | Result | Checks |
 |---|---|
-| Fails | Missing or damaged kernel or initramfs, kernel and module version mismatch, empty `modules.dep`, missing NVIDIA module for `linux`, broken default boot entry |
-| Warns | NVIDIA module missing for other kernels, kernel without modules, low space in `/boot`, failed units, swapfile inside `@`, stale pacman lock |
+| Fails | Missing or damaged kernel or initramfs, kernel and module version mismatch, empty `modules.dep`, missing NVIDIA module for `linux`, broken default boot entry, greetd disabled, desktop packages missing or lacking libraries |
+| Warns | NVIDIA module missing for other kernels, kernel without modules, low space in `/boot`, failed units, swapfile inside `@`, stale pacman lock, NetworkManager disabled, invalid Umbriel config |
 
 Exit codes: `0` no failures, `1` do not reboot, `2` not run as root.
 
@@ -199,7 +199,7 @@ A snapshot boots as an overlay in RAM: changes made there are lost on reboot.
 To recover a broken system:
 
 1. Reboot and pick a snapshot in the boot menu.
-2. Run `porphyx rollback` and type `SI`.
+2. Run `porphyx rollback` and type `YES`.
 3. Reboot and pick `Porphyx`.
 
 The previous system is kept as the subvolume `@.broken-<date>`; delete it yourself when no longer needed. `/home` is not touched. `/boot` is rebuilt to match the restored kernels, and restored if the rollback fails.

@@ -87,6 +87,6 @@ sudo env PX_PRE="$PRE" bash "$HERE/porphyx-doctor.sh" || DOC=1
 sudo rm -f /etc/pacman.conf.pacnew
 NEW="$(sudo find /etc -name '*.pacnew' 2>/dev/null || true)"
 if [ -n "$NEW" ]; then echo "review these .pacnew files:"; echo "$NEW"; fi
-[ "$DOC" = 0 ] || { echo "ERROR: el sistema se actualizo pero el chequeo de salud fallo" >&2; exit 1; }
+[ "$DOC" = 0 ] || { echo "ERROR: the system was updated but the health check failed" >&2; exit 1; }
 if [ "$BEFORE" != "$(kv)" ]; then echo "kernel, NVIDIA or systemd changed: reboot"; fi
 echo "system up to date"

@@ -12,7 +12,7 @@ Read again with: porphyx recovery   (or: less ~/porphyx/docs/recovery.md)
    oldest safe point. A snapshot runs in RAM: nothing you change in / is kept.
    Check that it works, then make it permanent:
        porphyx rollback
-   Type SI, reboot and pick "Porphyx".
+   Type YES, reboot and pick "Porphyx".
 
 3. ONLY THE KERNEL FAILS
    Pick the LTS entry in the boot menu.

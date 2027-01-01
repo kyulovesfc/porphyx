@@ -11,73 +11,73 @@ SIGNERS=/etc/porphyx/allowed_signers
 verify_commit() {
   git -C "$REPO_DIR" -c gpg.ssh.allowedSignersFile="$SIGNERS" -c gpg.ssh.program=ssh-keygen \
     -c gpg.program=false -c gpg.openpgp.program=false -c gpg.x509.program=false \
-    verify-commit "$1" >/dev/null 2>&1 || { echo "ERROR: el commit $1 no tiene una firma confiable; no se aplica nada" >&2; exit 1; }
+    verify-commit "$1" >/dev/null 2>&1 || { echo "ERROR: commit $1 has no trusted signature; nothing is applied" >&2; exit 1; }
 }
 
 # Descarga, verifica y hasta entonces mezcla
 verified_pull() {
-  [ -f "$SIGNERS" ] || { echo "ERROR: falta $SIGNERS" >&2; exit 1; }
-  git -C "$REPO_DIR" rev-parse -q --verify '@{u}' >/dev/null 2>&1 || { echo "ERROR: la rama actual de $REPO_DIR no sigue ninguna rama remota" >&2; exit 1; }
+  [ -f "$SIGNERS" ] || { echo "ERROR: $SIGNERS is missing" >&2; exit 1; }
+  git -C "$REPO_DIR" rev-parse -q --verify '@{u}' >/dev/null 2>&1 || { echo "ERROR: the current branch of $REPO_DIR tracks no remote branch" >&2; exit 1; }
   git -C "$REPO_DIR" fetch -q || {
     local up b
     up="$(git -C "$REPO_DIR" rev-parse --abbrev-ref '@{u}')"; b="${up#*/}"
-    echo "AVISO: no se pudo descargar del origen; usando el espejo" >&2
-    git -C "$REPO_DIR" fetch -q "$REPO_MIRROR" "+refs/heads/$b:refs/remotes/$up" || { echo "ERROR: no se pudo descargar (sin red)" >&2; exit 1; }
+    echo "WARNING: could not fetch from origin; using the mirror" >&2
+    git -C "$REPO_DIR" fetch -q "$REPO_MIRROR" "+refs/heads/$b:refs/remotes/$up" || { echo "ERROR: could not fetch (no network)" >&2; exit 1; }
   }
   verify_commit '@{u}'
-  git -C "$REPO_DIR" merge -q --ff-only '@{u}' || { echo "ERROR: no se pudo actualizar $REPO_DIR (cambios locales)" >&2; exit 1; }
+  git -C "$REPO_DIR" merge -q --ff-only '@{u}' || { echo "ERROR: could not update $REPO_DIR (local changes)" >&2; exit 1; }
   verify_commit HEAD
 }
 case "${1:-help}" in
   sync)
-    [ "$(id -u)" -ne 0 ] || { echo "No corras porphyx sync como root: usa tu usuario." >&2; exit 1; }
-    [ -d "$REPO_DIR/.git" ] || { echo "ERROR: no hay repo en $REPO_DIR; corre primero: porphyx setup" >&2; exit 1; }
+    [ "$(id -u)" -ne 0 ] || { echo "Do not run porphyx sync as root: use your user." >&2; exit 1; }
+    [ -d "$REPO_DIR/.git" ] || { echo "ERROR: no repo in $REPO_DIR; run first: porphyx setup" >&2; exit 1; }
     verified_pull
-    [ -f "$REPO_DIR/porphyx/porphyx-sync.sh" ] || { echo "ERROR: falta porphyx/porphyx-sync.sh en $REPO_DIR" >&2; exit 1; }
+    [ -f "$REPO_DIR/porphyx/porphyx-sync.sh" ] || { echo "ERROR: porphyx/porphyx-sync.sh is missing in $REPO_DIR" >&2; exit 1; }
     exec bash "$REPO_DIR/porphyx/porphyx-sync.sh" "${@:2}"
     ;;
   update)
-    [ "$(id -u)" -ne 0 ] || { echo "No corras porphyx update como root: usa tu usuario." >&2; exit 1; }
-    [ -d "$REPO_DIR/.git" ] || { echo "ERROR: no hay repo en $REPO_DIR; corre primero: porphyx setup" >&2; exit 1; }
+    [ "$(id -u)" -ne 0 ] || { echo "Do not run porphyx update as root: use your user." >&2; exit 1; }
+    [ -d "$REPO_DIR/.git" ] || { echo "ERROR: no repo in $REPO_DIR; run first: porphyx setup" >&2; exit 1; }
     verified_pull
     exec bash "$REPO_DIR/porphyx/porphyx-update.sh" "${@:2}"
     ;;
   rollback)
-    [ -f "$REPO_DIR/porphyx/porphyx-rollback.sh" ] || { echo "ERROR: falta porphyx/porphyx-rollback.sh en $REPO_DIR" >&2; exit 1; }
+    [ -f "$REPO_DIR/porphyx/porphyx-rollback.sh" ] || { echo "ERROR: porphyx/porphyx-rollback.sh is missing in $REPO_DIR" >&2; exit 1; }
     exec sudo bash "$REPO_DIR/porphyx/porphyx-rollback.sh" "${@:2}"
     ;;
   doctor)
-    [ -f "$REPO_DIR/porphyx/porphyx-doctor.sh" ] || { echo "ERROR: falta porphyx/porphyx-doctor.sh en $REPO_DIR" >&2; exit 1; }
+    [ -f "$REPO_DIR/porphyx/porphyx-doctor.sh" ] || { echo "ERROR: porphyx/porphyx-doctor.sh is missing in $REPO_DIR" >&2; exit 1; }
     exec sudo bash "$REPO_DIR/porphyx/porphyx-doctor.sh"
     ;;
   recovery)
     f="$REPO_DIR/docs/recovery.md"
-    [ -f "$f" ] || { echo "ERROR: falta $f" >&2; exit 1; }
+    [ -f "$f" ] || { echo "ERROR: $f is missing" >&2; exit 1; }
     if [ -t 1 ] && command -v less >/dev/null 2>&1; then exec less "$f"; else exec cat "$f"; fi
     ;;
   setup)
-    [ "$(id -u)" -ne 0 ] || { echo "No corras porphyx setup como root: usa tu usuario (pide sudo cuando haga falta)." >&2; exit 1; }
+    [ "$(id -u)" -ne 0 ] || { echo "Do not run porphyx setup as root: use your user (sudo is asked when needed)." >&2; exit 1; }
     if [ -f "$REPO_DIR/install.sh" ]; then
-      echo "Usando el repo existente: $REPO_DIR"
+      echo "Using the existing repo: $REPO_DIR"
     else
       # KYU-NET-CHECK: hace falta red para clonar; si no hay, abre nmtui
       if ! ping -c1 -W5 archlinux.org >/dev/null 2>&1; then
-        echo "Sin conexion. Conectate para continuar."
+        echo "No connection. Connect to continue."
         if command -v porphyx-network >/dev/null 2>&1 && command -v whiptail >/dev/null 2>&1; then
           porphyx-network || true
         else
           command -v nmtui >/dev/null 2>&1 && nmtui
         fi
-        ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { echo "ERROR: sin internet; conectate y vuelve a correr: porphyx setup" >&2; exit 1; }
+        ping -c1 -W5 archlinux.org >/dev/null 2>&1 || { echo "ERROR: no internet; connect and run again: porphyx setup" >&2; exit 1; }
       fi
       command -v git >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm git
       git clone --depth 1 "$REPO_URL" "$REPO_DIR" || { git clone --depth 1 -b main "$REPO_MIRROR" "$REPO_DIR" && git -C "$REPO_DIR" remote set-url origin "$REPO_URL"; }
     fi
-    [ -f "$REPO_DIR/porphyx/porphyx-setup.sh" ] || { echo "ERROR: falta porphyx/porphyx-setup.sh en $REPO_DIR" >&2; exit 1; }
+    [ -f "$REPO_DIR/porphyx/porphyx-setup.sh" ] || { echo "ERROR: porphyx/porphyx-setup.sh is missing in $REPO_DIR" >&2; exit 1; }
     [ ! -f "$SIGNERS" ] || verify_commit HEAD
     exec bash "$REPO_DIR/porphyx/porphyx-setup.sh" "${@:2}"
     ;;
   *)
-    echo "uso: porphyx setup | sync [--check] | update [--check] | rollback | doctor | recovery"
+    echo "usage: porphyx setup | sync [--check] | update [--check] | rollback | doctor | recovery"
     ;;
 esac
