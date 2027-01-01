@@ -60,7 +60,7 @@ output_path = "$XDG_CONFIG_HOME/zed/themes/noctalia.json"
 [theme.templates.user.fastfetch]
 input_path  = "$XDG_CONFIG_HOME/noctalia/templates/fastfetch/fastfetch-colors.jsonc"
 output_path = "$XDG_CONFIG_HOME/fastfetch/themes/noctalia.jsonc"
-post_hook   = '[ -f "$HOME/.config/fastfetch/config.jsonc" ] || fastfetch --gen-config >/dev/null; bash "$HOME/.config/noctalia/templates/fastfetch/apply.sh"'
+post_hook   = '[ -f "$HOME/.config/fastfetch/config.jsonc" ] || install -Dm644 /etc/xdg/fastfetch/config.jsonc "$HOME/.config/fastfetch/config.jsonc" || fastfetch --gen-config >/dev/null; bash "$HOME/.config/noctalia/templates/fastfetch/apply.sh"'
 hook_async  = false
 
 [theme.templates.user.papirus-icons]
