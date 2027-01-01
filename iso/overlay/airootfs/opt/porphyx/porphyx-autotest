@@ -70,6 +70,7 @@ fail() { echo "FALLA: $*"; bad=1; }
     [ -z "$failed" ] || fail "servicios fallidos: $failed"
     systemctl is-active --quiet greetd || fail "greetd no esta activo"
     bash "/home/$1/porphyx/porphyx/porphyx-doctor.sh" || bad=1
+    [ "$stage" != 1 ] || runuser -u "$1" -- env HOME="/home/$1" porphyx update --check || fail "porphyx update --check fallo"
   fi
   if [ "$bad" = 0 ] && [ "$stage" = 1 ]; then
     pacman -S --noconfirm linux || pacman -U --noconfirm /var/cache/pacman/pkg/linux-[0-9]*.pkg.tar.zst || fail "no se pudo reinstalar linux"

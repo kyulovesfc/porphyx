@@ -116,6 +116,8 @@ Run them as your user; `sudo` is asked when needed.
 
 Does not touch `~/.config`.
 
+Installs from older online ISOs may fail with `refusing to merge unrelated histories`. Run once: `git -C ~/porphyx fetch --unshallow`.
+
 ### porphyx sync
 
 `porphyx sync [--check]`

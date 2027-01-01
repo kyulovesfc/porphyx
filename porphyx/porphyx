@@ -24,6 +24,10 @@ verified_pull() {
     echo "WARNING: could not fetch from origin; using the mirror" >&2
     git -C "$REPO_DIR" fetch -q "$REPO_MIRROR" "+refs/heads/$b:refs/remotes/$up" || { echo "ERROR: could not fetch (no network)" >&2; exit 1; }
   }
+  # a shallow clone pinned to an older ISO commit shares no history with new commits: complete it
+  if [ "$(git -C "$REPO_DIR" rev-parse --is-shallow-repository)" = true ]; then
+    git -C "$REPO_DIR" fetch -q --unshallow 2>/dev/null || echo "WARNING: could not complete the repo history" >&2
+  fi
   verify_commit '@{u}'
   git -C "$REPO_DIR" merge -q --ff-only '@{u}' || { echo "ERROR: could not update $REPO_DIR (local changes)" >&2; exit 1; }
   verify_commit HEAD
