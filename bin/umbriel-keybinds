@@ -205,7 +205,7 @@ def choose_action(scr, current, uacts, nacts):
             continue
         items.append(("%s %s  -  %s" % (n, a, d), ("u", n, a)))
     for n, a, d in nacts:
-        items.append(("noctalia: %s %s  -  %s" % (n, a, d), ("n", n, a)))
+        items.append(("pollen: %s %s  -  %s" % (n, a, d), ("n", n, a)))
     r = picker(scr, "Accion", items)
     if r is None:
         return None
@@ -226,7 +226,7 @@ def choose_action(scr, current, uacts, nacts):
             return (r[1] + " " + c).strip()
         return r[1]
     pre = ""
-    pfx = "spawn noctalia msg " + r[1]
+    pfx = "spawn pollen-msg " + r[1]
     if current.startswith(pfx):
         pre = current[len(pfx):].strip()
     if r[2]:
@@ -251,7 +251,7 @@ def ask_key(scr, initial=""):
 def main_tui(scr, doc):
     curses.curs_set(0)
     uacts = parse_help(["umbriel", "msg", "--help"])
-    nacts = parse_help(["noctalia", "msg", "--help"])
+    nacts = parse_help(["pollen-msg", "--help"])
     sel, top, flt, status = 0, 0, "", "a:agregar  e:editar accion  r:cambiar tecla  d:borrar  /:filtrar  s:guardar  q:salir"
     while True:
         binds = doc.binds()
