@@ -1,0 +1,233 @@
+
+["bar"]
+"order" = ["default", "bottom"]
+
+["bar"."default"]
+"auto_hide" = "off"
+"center" = ["group:g1"]
+"concave_edge_corners" = true
+"enabled" = true
+"end" = ["group:g8", "group:g6", "group:g2", "group:g5", "spacer_1"]
+"hover_highlight" = true
+"layer" = "top"
+"margin_edge" = 1.0
+"margin_ends" = 0
+"margin_opposite_edge" = 0
+"padding" = 2
+"position" = "top"
+"radius" = 80
+"radius_bottom_left" = 80
+"radius_bottom_right" = 80
+"radius_top_left" = 80
+"radius_top_right" = 80
+"reserve_space" = true
+"scale" = 1.1
+"show_on_workspace_switch" = true
+"start" = ["spacer_1", "group:cc", "group:ws", "group:g3"]
+"thickness" = 33
+"widget_spacing" = 6
+"group" = [{ "id" = "g1", "enabled" = true, "accordion" = true, "accordion_direction" = "end", "accordion_duration" = 1000, "accordion_delay_ms" = 250, "widget_spacing" = 20, "members" = ["date", "clock"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "padding" = 12.0, "radius" = 80.0, "border_width" = 1.0 } }, { "id" = "g2", "enabled" = true, "accordion" = true, "accordion_direction" = "start", "accordion_duration" = 250, "accordion_delay_ms" = 200, "widget_spacing" = 20, "members" = ["settings", "network", "bluetooth", "notifications", "volume", "brightness"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "padding" = 6.0, "radius" = 80.0, "border_width" = 1.0 } }, { "id" = "g3", "enabled" = true, "accordion" = false, "accordion_direction" = "end", "accordion_duration" = 250, "accordion_delay_ms" = 200, "widget_spacing" = 20, "members" = ["media", "audio_vis"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "padding" = 6.0, "radius" = 80.0, "border_width" = 1.0 } }, { "id" = "g6", "enabled" = true, "accordion" = true, "accordion_direction" = "start", "accordion_duration" = 250, "accordion_delay_ms" = 200, "widget_spacing" = 20, "members" = ["clipboard", "recorder_2", "screenshot", "nightlight", "caffeine", "color_picker"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "padding" = 6.0, "radius" = 80.0, "border_width" = 1.0 } }, { "id" = "g8", "enabled" = true, "accordion" = true, "accordion_direction" = "start", "accordion_duration" = 250, "accordion_delay_ms" = 200, "widget_spacing" = 20, "members" = ["privacy", "ram", "sysmon", "cpu", "power_profile"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "padding" = 6.0, "radius" = 80.0, "border_width" = 1.0 } }, { "id" = "g5", "enabled" = true, "accordion" = true, "accordion_direction" = "start", "accordion_duration" = 250, "accordion_delay_ms" = 200, "widget_spacing" = 15, "members" = ["session", "battery"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "padding" = 6.0, "radius" = 80.0, "border_width" = 1.0 } }, { "id" = "cc", "members" = ["control-center"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "radius" = 80 } }, { "id" = "ws", "members" = ["workspaces"], "background" = { "enabled" = true, "color" = "primary", "opacity" = 0.15, "radius" = 80 } }]
+
+["bar"."default"."widget_background"]
+"enabled" = true
+"color" = "surface"
+"opacity" = 1.0
+"padding" = 6.0
+"radius" = 80.0
+"thickness" = 1.0
+
+["bar"."bottom"]
+"position" = "bottom"
+"thickness" = 56
+"scale" = 1.75
+"fit_content" = true
+"margin_ends" = 12
+"radius" = 80
+"concave_edge_corners" = true
+"auto_hide" = "smart"
+"start" = []
+"center" = ["launcher", "dock"]
+"end" = []
+"reserve_space" = false
+"auto_hide_reserve_space" = false
+
+["widget"]
+
+["widget"."launcher"]
+"type" = "launcher"
+"glyph" = "grid-dots"
+
+["widget"."spacer_1"]
+"length" = 20
+"type" = "spacer"
+"color" = "primary"
+
+["widget"."date"]
+"format" = "%d / %B / %Y"
+"type" = "clock"
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."clock"]
+"anchor" = false
+"format" = "%-I: %M: %S %p"
+"type" = "clock"
+"color" = "primary"
+
+["widget"."settings"]
+"color" = "primary"
+
+["widget"."network"]
+"show_label" = false
+"type" = "network"
+"color" = "primary"
+
+["widget"."bluetooth"]
+"color" = "primary"
+
+["widget"."notifications"]
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."volume"]
+"color" = "primary"
+"mute_color" = "primary"
+"show_label" = false
+
+["widget"."brightness"]
+"color" = "primary"
+"show_label" = false
+
+["widget"."media"]
+"art_size" = 16.0
+"hide_album_art" = true
+"hide_artist" = true
+"hide_when_no_media" = true
+"max_length" = 333
+"min_length" = 0
+"title_scroll" = "on_hover"
+"type" = "media"
+"artist_first" = true
+"color" = "primary"
+
+["widget"."audio_vis"]
+"bands" = 64
+"show_when_idle" = false
+"type" = "audio_visualizer"
+"width" = 64
+"color_2" = "primary_container"
+"scale" = 2.5
+
+["widget"."clipboard"]
+"color" = "primary"
+
+["widget"."recorder_2"]
+"color" = "primary"
+"icon_color" = "primary"
+"type" = "screen_recorder"
+
+["widget"."screenshot"]
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."nightlight"]
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."caffeine"]
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."color_picker"]
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."privacy"]
+"inactive_color" = "primary"
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."ram"]
+"stat" = "ram_used"
+"type" = "sysmon"
+"color" = "primary"
+
+["widget"."sysmon"]
+"stat" = "gpu_usage"
+"type" = "sysmon"
+"color" = "primary"
+
+["widget"."cpu"]
+"stat" = "cpu_usage"
+"type" = "sysmon"
+"color" = "primary"
+
+["widget"."power_profile"]
+"color" = "primary"
+"icon_color" = "primary"
+
+["widget"."session"]
+"color" = "primary"
+
+["widget"."battery"]
+"color" = "primary"
+"display_mode" = "graphic"
+"scale" = 0.75
+"show_label" = false
+
+["widget"."control-center"]
+"color" = "primary"
+"glyph" = "navigation"
+"icon_color" = "primary"
+
+["widget"."workspaces"]
+"active_pill_size" = 2.0
+"empty_color" = "surface_container"
+"focused_color" = "primary"
+"hide_when_empty" = true
+"label_source" = "id"
+"occupied_color" = "primary_container"
+"show_labels" = false
+"type" = "workspaces"
+"scale" = 1.25
+"style" = "regular"
+"pill_scale" = 0.75
+"show_icons" = false
+
+["widget"."dock"]
+"pinned" = ["foot", "com.shellyorg.shelly", "zen", "dev.zed.Zed", "dev.noctalia.luciole"]
+
+["shell"]
+"date_format" = "%d/%B/%Y"
+"time_format" = "%-I:%M:%S%p"
+
+["shell"."launcher"]
+"app_grid" = false
+"auto_paste" = "auto"
+"categories" = true
+"compact" = false
+"fetch_exchange_rates" = true
+"pinned" = []
+"provider_prefix" = "/"
+"show_app_actions" = false
+"show_app_origin_indicator" = true
+"show_icons" = true
+"sort_by_usage" = true
+"default_view" = "categories"
+"show_navigation_labels" = false
+"show_session_button" = false
+"show_settings_button" = false
+"category_icons_only" = true
+
+["shell"."launcher"."panels"]
+"ignored" = ["polkit", "setup-wizard", "test", "launcher"]
+
+["shell"."screen_corners"]
+"enabled" = true
+"size" = 32
+
+["osd"]
+"hide_delay_ms" = 700
+
+["calendar"]
+"event_date_format" = "%d/%B/%Y"
