@@ -1,0 +1,211 @@
+[audio]
+enable_overdrive = true
+
+[bar.bottom]
+auto_hide_delay_ms = 250
+center = [ "group:1" ]
+thickness = 80
+
+    [[bar.bottom.group]]
+    accordion = false
+    accordion_direction = "end"
+    enabled = true
+    id = "1"
+    members = [ "launcher", "dock" ]
+    widget_spacing = 8
+
+        [bar.bottom.group.background]
+        opacity = 0.0
+
+[bar.default]
+margin_edge = 0
+scale = 1.15
+
+    [[bar.default.group]]
+    accordion = true
+    accordion_delay_ms = 250
+    accordion_direction = "end"
+    accordion_duration = 1000
+    enabled = true
+    id = "g1"
+    members = [ "date", "clock" ]
+    widget_spacing = 20
+
+        [bar.default.group.background]
+        border_width = 1.0
+        color = "#000000"
+        opacity = 0.699999988079071
+        padding = 12.0
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = true
+    accordion_delay_ms = 200
+    accordion_direction = "start"
+    accordion_duration = 250
+    enabled = true
+    id = "g2"
+    members = [ "settings", "network", "bluetooth", "notifications", "volume", "brightness" ]
+    widget_spacing = 20
+
+        [bar.default.group.background]
+        border_width = 1.0
+        color = "#000000"
+        opacity = 0.699999988079071
+        padding = 6.0
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = false
+    accordion_delay_ms = 200
+    accordion_direction = "end"
+    accordion_duration = 250
+    enabled = true
+    id = "g3"
+    members = [ "media", "audio_vis" ]
+    widget_spacing = 20
+
+        [bar.default.group.background]
+        border_width = 1.0
+        color = "#000000"
+        opacity = 0.7
+        padding = 6.0
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = true
+    accordion_delay_ms = 200
+    accordion_direction = "start"
+    accordion_duration = 250
+    enabled = true
+    id = "g6"
+    members = [ "clipboard", "recorder_2", "screenshot", "nightlight", "caffeine", "color_picker" ]
+    widget_spacing = 20
+
+        [bar.default.group.background]
+        border_width = 1.0
+        color = "#000000"
+        opacity = 0.699999988079071
+        padding = 6.0
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = true
+    accordion_delay_ms = 200
+    accordion_direction = "start"
+    accordion_duration = 250
+    enabled = true
+    id = "g8"
+    members = [ "privacy", "ram", "sysmon", "cpu", "power_profile" ]
+    widget_spacing = 20
+
+        [bar.default.group.background]
+        border_width = 1.0
+        color = "#000000"
+        opacity = 0.6000000238418579
+        padding = 6.0
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = true
+    accordion_delay_ms = 200
+    accordion_direction = "start"
+    accordion_duration = 250
+    enabled = true
+    id = "g5"
+    members = [ "session", "battery" ]
+    widget_spacing = 15
+
+        [bar.default.group.background]
+        border_width = 1.0
+        color = "#000000"
+        opacity = 0.699999988079071
+        padding = 6.0
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = false
+    accordion_direction = "end"
+    enabled = true
+    id = "cc"
+    members = [ "control-center" ]
+
+        [bar.default.group.background]
+        border_width = 0.0
+        color = "#000000"
+        opacity = 0.699999988079071
+        radius = 80.0
+
+    [[bar.default.group]]
+    accordion = false
+    accordion_direction = "end"
+    enabled = true
+    id = "ws"
+    members = [ "workspaces" ]
+
+        [bar.default.group.background]
+        color = "#000000"
+        opacity = 0.699999988079071
+        radius = 80.0
+
+[idle.behavior.lock]
+enabled = false
+
+[location]
+auto_locate = true
+
+[nightlight]
+force = true
+
+[osd]
+position = "bottom_center"
+
+    [osd.kinds]
+    media = false
+
+[shell]
+corner_radius_scale = 2.0
+settings_always_expanded = true
+settings_window_controls = false
+
+    [shell.launcher]
+    layout = "simple"
+
+    [shell.material]
+    background_opacity = 0.8
+    compositor_blur = false
+    shadow = false
+
+    [shell.panel]
+    open_near_click_control_center = true
+    session_placement = "floating"
+    session_position = "center"
+
+    [shell.recording]
+    record_microphone = true
+    replay_duration = 67
+
+    [shell.screenshot]
+    confirm_region = true
+    quality = 100
+    region_modifier = "super"
+    remember_last_region = true
+
+    [shell.session]
+    show_shortcuts = false
+
+[theme]
+pure_black_dark = true
+
+[wallpaper]
+transition = [ "fade", "wipe", "disc", "stripes", "zoom", "honeycomb", "vortex", "pixel", "diamond", "golden", "crt" ]
+
+[widget.dock]
+pinned = [ "foot", "com.shellyorg.shelly", "zen", "dev.zed.Zed", "dev.noctalia.luciole", "dev.noctalia.Pollen.Settings" ]
+scale = 1.4
+
+[widget.launcher]
+scale = 1.4
+
+[widget.spacer_1]
+length = 25

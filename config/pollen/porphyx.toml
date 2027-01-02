@@ -1,0 +1,7 @@
+[theme]
+source = "custom"
+custom_palette = "Porphyx"
+mode = "dark"
+
+[wallpaper.default]
+path = "~/porphyx/config/wallpapers/Porphyx_WPP.png"
