@@ -2,10 +2,10 @@
 # Validar con: umbriel config validate
 
 [include.optional]
-files = ["~/.config/umbriel/drm.toml", "outputs.toml", "noctalia.toml"]
+files = ["~/.config/umbriel/drm.toml", "outputs.toml", "pollen-theme.toml"]
 
 [general]
-autostart = ["noctalia"]
+autostart = ["~/.local/bin/porphyx-lidguard"]
 show_cheatsheet = false
 focus_on_activate = true
 
@@ -67,20 +67,20 @@ action = "overview-open"
 "Mod+Return" = { action = "spawn foot", repeat = false }
 "Mod+B" = { action = "spawn zen-browser", repeat = false }
 "Mod+E" = { action = "spawn luciole", repeat = false }
-"Mod+S" = "spawn noctalia msg panel-toggle control-center"
-"Mod+Space" = "spawn noctalia msg panel-toggle launcher"
-"Mod+Alt+L" = "spawn noctalia msg session lock"
+"Mod+S" = "spawn pollen-msg panel-toggle control-center"
+"Mod+Space" = "spawn pollen-msg panel-toggle launcher"
+"Mod+Alt+L" = "session-lock"
 
-"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
-"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
-"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
-"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
-"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
-"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
-"XF86AudioPlay" = { action = "spawn noctalia msg media play", allow_when_locked = true, repeat = false }
-"XF86AudioPause" = { action = "spawn noctalia msg media stop", allow_when_locked = true, repeat = false }
-"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86AudioRaiseVolume" = { action = "spawn pollen-msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn pollen-msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn pollen-msg volume-mute-toggle", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn pollen-msg mic-mute-toggle", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn pollen-msg media-next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn pollen-msg media-previous", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn pollen-msg media-toggle", allow_when_locked = true, repeat = false }
+"XF86AudioPause" = { action = "spawn pollen-msg media-stop", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn pollen-msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn pollen-msg brightness-down", allow_when_locked = true }
 
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Left" = "window-focus-left"
@@ -143,8 +143,8 @@ action = "overview-open"
 "Mod+Tab" = "workspace-next"
 "Mod+Shift+Tab" = "workspace-previous"
 
-"Print" = "spawn noctalia msg screenshot-region"
-"Ctrl+Shift+1" = "spawn noctalia msg screenshot-region"
+"Print" = "spawn pollen-msg screenshot-region"
+"Ctrl+Shift+1" = "spawn pollen-msg screenshot-region"
 
 "Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Shift+Escape" = { action = "cheatsheet-toggle", repeat = false }
@@ -177,7 +177,7 @@ match.app_id = '^dev\.noctalia\.luciole$'
 opacity = 0.75
 
 [[window_rule]]
-match.app_id = '^dev\.noctalia\.Noctalia$'
+match.app_id = '^dev\.noctalia\.Pollen\.Settings$'
 default_floating = true
 default_floating_size_px = { width = 1080, height = 920 }
 
@@ -198,13 +198,13 @@ default_position = { x = 10, y = 10, anchor = "bottom_right" }
 default_focused = false
 
 [[layer_rule]]
-match.namespace = '^noctalia-(bar-[^"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^"]*)$'
+match.namespace = '^pollen-(bar-[^"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^"]*)$'
 blur = true
 blur_ignore_alpha = 0.5
 blur_popups = true
 
 [[layer_rule]]
-match.namespace = '^noctalia-(notification|dock|panel|attached-panel|osd)$'
+match.namespace = '^pollen-(notification|dock|panel|attached-panel|osd)$'
 blur_optimized = false
 
 [include]
