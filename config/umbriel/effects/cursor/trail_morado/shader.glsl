@@ -1,12 +1,12 @@
-// trail con paleta morada de Kyu: #8d00b5 en el cuerpo, lavanda en la punta.
+// trail con paleta morada de Kyu: #8232a1 en el cuerpo, lavanda en la punta.
 // The bundled trail, drawn as a Catmull-Rom curve through the motion samples.
 // Tangents follow sample times, so the short newest segment does not overshoot.
 const float kLife = 0.4;
 const float kMaxWidth = 4.5;
 
 vec3 trailTint(float life) {
-  vec3 tint = mix(vec3(0.20, 0.00, 0.27), vec3(0.553, 0.00, 0.710), smoothstep(0.0, 0.65, life));
-  return mix(tint, vec3(0.85, 0.55, 1.00), smoothstep(0.75, 1.0, life));
+  vec3 tint = mix(vec3(0.194, 0.075, 0.240), vec3(0.510, 0.196, 0.631), smoothstep(0.0, 0.65, life));
+  return mix(tint, vec3(0.780, 0.638, 0.834), smoothstep(0.75, 1.0, life));
 }
 
 // Curve from p1 to p2; p0 and p3 are its neighbours (repeated at the ends).

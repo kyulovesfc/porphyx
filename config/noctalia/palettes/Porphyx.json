@@ -2,28 +2,28 @@
   "version": 2,
   "base": "Porphyx",
   "dark": {
-    "primary": "#8d00b5",
+    "primary": "#8232a1",
     "on_primary": "#ffffff",
-    "secondary": "#8d00b5",
+    "secondary": "#8232a1",
     "on_secondary": "#ffffff",
-    "tertiary": "#8d00b5",
+    "tertiary": "#8232a1",
     "on_tertiary": "#ffffff",
     "error": "#ff3347",
     "on_error": "#ffffff",
     "surface": "#000000",
     "on_surface": "#e8e8e8",
     "surface_container": "#000000",
-    "on_surface_variant": "#8d00b5",
-    "outline_variant": "#3a1f4f",
+    "on_surface_variant": "#8232a1",
+    "outline_variant": "#372447",
     "shadow": "#000000",
-    "hover": "#8d00b5",
+    "hover": "#8232a1",
     "on_hover": "#ffffff",
     "terminal": {
       "background": "#000000",
       "foreground": "#e8e8e8",
-      "cursor": "#8d00b5",
+      "cursor": "#8232a1",
       "cursor_text": "#121212",
-      "selection_bg": "#8d00b5",
+      "selection_bg": "#8232a1",
       "selection_fg": "#ffffff",
       "normal": {
         "black": "#121212",
@@ -31,7 +31,7 @@
         "green": "#a8a8a8",
         "yellow": "#d9d9d9",
         "blue": "#757575",
-        "magenta": "#8d00b5",
+        "magenta": "#8232a1",
         "cyan": "#e8e8e8",
         "white": "#dedede"
       },
@@ -41,18 +41,18 @@
         "green": "#d9d9d9",
         "yellow": "#ffffff",
         "blue": "#a8a8a8",
-        "magenta": "#8d00b5",
+        "magenta": "#8232a1",
         "cyan": "#ffffff",
         "white": "#ffffff"
       }
     }
   },
   "light": {
-    "primary": "#8d00b5",
+    "primary": "#8232a1",
     "on_primary": "#ffffff",
-    "secondary": "#8d00b5",
+    "secondary": "#8232a1",
     "on_secondary": "#ffffff",
-    "tertiary": "#8d00b5",
+    "tertiary": "#8232a1",
     "on_tertiary": "#ffffff",
     "error": "#e8192c",
     "on_error": "#ffffff",
@@ -67,9 +67,9 @@
     "terminal": {
       "background": "#f2f2f2",
       "foreground": "#121212",
-      "cursor": "#8d00b5",
+      "cursor": "#8232a1",
       "cursor_text": "#f2f2f2",
-      "selection_bg": "#8d00b5",
+      "selection_bg": "#8232a1",
       "selection_fg": "#ffffff",
       "normal": {
         "black": "#121212",
@@ -77,7 +77,7 @@
         "green": "#585858",
         "yellow": "#757575",
         "blue": "#343434",
-        "magenta": "#8d00b5",
+        "magenta": "#8232a1",
         "cyan": "#242424",
         "white": "#a8a8a8"
       },
@@ -87,7 +87,7 @@
         "green": "#757575",
         "yellow": "#a8a8a8",
         "blue": "#5f5f5f",
-        "magenta": "#8d00b5",
+        "magenta": "#8232a1",
         "cyan": "#343434",
         "white": "#e8e8e8"
       }

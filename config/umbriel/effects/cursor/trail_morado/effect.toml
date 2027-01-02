@@ -1,4 +1,4 @@
-# Cola de cursor morada (#8d00b5). Incluir y usar [effects] cursor = "trail_morado".
+# Cola de cursor morada (#8232a1). Incluir y usar [effects] cursor = "trail_morado".
 [effects.preset.trail_morado]
 kind = "cursor"
 shader = "shader.glsl"

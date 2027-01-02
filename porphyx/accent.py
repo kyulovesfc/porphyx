@@ -4,7 +4,7 @@ import json, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BASE = ("8d00b5", "a62bcb", "b84bd9", "b46fdc", "3a1f4f")
+BASE = ("8232a1", "9b47b7", "ad5fc6", "ac7acb", "372447")
 
 def table():
     rows = (l.split() for l in (HERE / "accents.conf").read_text().splitlines())
@@ -33,9 +33,9 @@ def shades(name):
 
 def swap(text, new):
     vec = lambda h: "vec3(" + ", ".join(f"{int(h[i:i+2], 16) / 255:.3f}" for i in (0, 2, 4)) + ")"
-    for lit, col in (("vec3(0.20, 0.00, 0.27)", mix(new[0], "000000", 0.62)),
-                     ("vec3(0.553, 0.00, 0.710)", new[0]),
-                     ("vec3(0.85, 0.55, 1.00)", mix(new[0], "ffffff", 0.55))):
+    for lit, col in (("vec3(0.194, 0.075, 0.240)", mix(new[0], "000000", 0.62)),
+                     ("vec3(0.510, 0.196, 0.631)", new[0]),
+                     ("vec3(0.780, 0.638, 0.834)", mix(new[0], "ffffff", 0.55))):
         text = text.replace(lit, vec(col))
     m = dict(zip(BASE, new))
     return re.sub("|".join(BASE), lambda x: m[x.group(0).lower()], text, flags=re.I)
