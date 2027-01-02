@@ -23,6 +23,7 @@ numlock_toggle = true
 [input.touchpad]
 tap = true
 natural_scroll = true
+sensitivity = 0.2
 
 [input.focus]
 follows_mouse = "always"
@@ -30,7 +31,7 @@ hover_raises = true
 
 [input.cursor]
 theme = "porphyx-vertice"
-size = 40
+size = 42
 
 [appearance]
 prefer_no_csd = true
@@ -60,8 +61,23 @@ drop_zones = false
 
 [hot_corners.top_left]
 enabled = true
-delay_ms = 500
+delay_ms = 250
+action = "spawn pollen-msg panel-toggle control-center home"
+
+[hot_corners.top_right]
+enabled = true
+delay_ms = 250
+action = "spawn pollen-msg panel-toggle control-center notifications"
+
+[hot_corners.bottom_left]
+enabled = true
+delay_ms = 250
 action = "overview-open"
+
+[hot_corners.bottom_right]
+enabled = true
+delay_ms = 250
+action = "spawn pollen-msg panel-toggle launcher"
 
 [keybinds]
 "Mod+Return" = { action = "spawn foot", repeat = false }
@@ -143,8 +159,7 @@ action = "overview-open"
 "Mod+Tab" = "workspace-next"
 "Mod+Shift+Tab" = "workspace-previous"
 
-"Print" = "spawn pollen-msg screenshot-region"
-"Ctrl+Shift+1" = "spawn pollen-msg screenshot-region"
+"Print" = "screenshot-region"
 
 "Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Shift+Escape" = { action = "cheatsheet-toggle", repeat = false }
@@ -257,7 +272,7 @@ enabled = true
 
 [animation.dim_unfocused]
 enabled = false
-dim = 0.15
+dim = 0.25
 
 [effects]
 cursor = "trail_morado"
