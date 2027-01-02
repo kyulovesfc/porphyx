@@ -50,6 +50,7 @@
 "end" = []
 "reserve_space" = false
 "auto_hide_reserve_space" = false
+"show_on_workspace_switch" = false
 
 ["widget"]
 
