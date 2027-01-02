@@ -247,9 +247,8 @@ systemctl --user daemon-reload 2>/dev/null || true
 need_paru() { command -v paru >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm paru; }
 PORPHYX_SESSION="${PORPHYX_SESSION:-umbriel}"
 PORPHYX_SESSIONS="${PORPHYX_SESSIONS:-$PORPHYX_SESSION}"
-HAS_UMBRIEL=0; HAS_LABWC=0
+HAS_UMBRIEL=0
 case " $PORPHYX_SESSIONS " in *" umbriel "*) HAS_UMBRIEL=1 ;; esac
-case " $PORPHYX_SESSIONS " in *" labwc "*) HAS_LABWC=1 ;; esac
 if [ "$HAS_UMBRIEL" = 1 ]; then
 echo "== Umbriel (main compositor) =="
 for pkg in umbriel xdg-desktop-portal-umbriel; do
@@ -300,17 +299,6 @@ if [ "$HAS_UMBRIEL" = 1 ] && [ "${#_otros[@]}" -gt 0 ] && [ -z "${PORPHYX_ASSUME
   esac
 else
   echo "No other desktops changed."
-fi
-
-# KYU-LABWC
-if [ "$HAS_LABWC" = 1 ]; then
-  echo "== Labwc (config + Noctalia autostart) =="
-  backup_and_copy "$REPO_DIR/config/labwc" "$HOME/.config/labwc"
-  mkdir -p "$HOME/.config/xdg-desktop-portal"
-  cp "$REPO_DIR/config/xdg-desktop-portal/labwc-portals.conf" "$HOME/.config/xdg-desktop-portal/labwc-portals.conf"
-  if [ -n "$CUR_THEME" ]; then
-    printf 'XCURSOR_THEME=%s\nXCURSOR_SIZE=%s\n' "$CUR_THEME" "${CUR_SIZE:-24}" > "$HOME/.config/labwc/environment"
-  fi
 fi
 
 # KYU-POWERKEY
